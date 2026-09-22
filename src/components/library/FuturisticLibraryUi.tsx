@@ -278,7 +278,7 @@ export function TutorPanel({ open, onClose, language }: { open: boolean; onClose
                   <button
                     key={i}
                     type="button"
-                    onClick={() => handleSend(prompt)}
+                    onClick={() => void handleSend(prompt)}
                     className="library-tutor-followup inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer"
                   >
                     <Lightbulb className="h-3 w-3 text-amber-400" />
@@ -320,7 +320,7 @@ export function TutorPanel({ open, onClose, language }: { open: boolean; onClose
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => handleSend(q)}
+                  onClick={() => void handleSend(q)}
                   className="library-tutor-prompt w-full text-left rounded-lg px-2.5 py-1.5 text-xs transition-all flex items-center justify-between group cursor-pointer"
                 >
                   <span className="truncate">{q}</span>
@@ -340,7 +340,7 @@ export function TutorPanel({ open, onClose, language }: { open: boolean; onClose
           className="flex items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault()
-            handleSend(question)
+            void handleSend(question)
           }}
         >
           <input

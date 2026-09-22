@@ -362,8 +362,8 @@ export default function PublicAiAssistant() {
     }
   }
 
-  const handleSend = async () => {
-    const message = draft.trim()
+  const handleSend = async (overrideMessage?: string) => {
+    const message = (overrideMessage ?? draft).trim()
 
     if (!message || working) return
 
@@ -462,8 +462,9 @@ export default function PublicAiAssistant() {
   }
 
   const handleQuickPrompt = (prompt: string) => {
-    setDraft(prompt)
+    setDraft('')
     setErrorMessage('')
+    void handleSend(prompt)
   }
 
   const hasSentMessage = messages.some((message) => message.speaker === 'user')
@@ -643,7 +644,7 @@ export default function PublicAiAssistant() {
                 title="Ask about GILBERT"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[var(--library-amber)]" />
-                GILBERT AS YOUR ASSISTANT AI
+                GILBERT
               </button>
               <p className="truncate text-xs uppercase tracking-[0.24em] text-[var(--library-muted)]">NSS Website Assistant</p>
             </div>
@@ -692,6 +693,20 @@ export default function PublicAiAssistant() {
                     </div>
                   ))}
                   <div ref={messagesEndRef} />
+
+                  {working ? (
+                    <div className="max-w-[88%] rounded-2xl rounded-tl-md bg-white/80 px-3 py-2 text-sm text-slate-700 shadow-sm ring-1 ring-emerald-200">
+                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
+                        <span className="inline-flex items-center gap-1">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600" />
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600 [animation-delay:150ms]" />
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-600 [animation-delay:300ms]" />
+                        </span>
+                        GILBERT is thinking
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500">Working on your request and checking the latest public school information.</p>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="gilbert-composer space-y-2.5 px-4 py-3">
@@ -712,6 +727,12 @@ export default function PublicAiAssistant() {
                     name="gilbert_message"
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault()
+                        void handleSend()
+                      }
+                    }}
                     placeholder="Ask GILBERT about admissions, events, news, or public school information..."
                     className="gilbert-input min-h-[60px] resize-none"
                   />
