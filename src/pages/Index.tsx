@@ -9,6 +9,7 @@ import NewsSection from '@/components/NewsSection';
 import Events from '@/components/Events';
 import AdmissionsJourney from '@/components/AdmissionsJourney';
 import Testimonials from '@/components/Testimonials';
+import FaqSection from '@/components/FaqSection';
 import Footer from '@/components/Footer';
 import Seo from '@/components/Seo';
 import SkipNavigation from '@/components/SkipNavigation';
@@ -28,12 +29,18 @@ export default function Index() {
         path="/"
         keywords={[
           'Nyagatare Secondary School Rwanda',
+          'Nyagatare SS',
+          'Nyagatare S.S.',
           'secondary school in Nyagatare District',
+          'best high school in Nyagatare',
           'best STEM schools in Rwanda',
           'Nyagatare school admissions',
+          'how can a student get placed at Nyagatare Secondary School',
           'Rwanda secondary school science combination',
-          'STEM school in Rwanda',
-          'schools in Nyagatare',
+          'school at Nyagatare',
+          'school where they send my kid during national examination',
+          'Nyagatare Secondary School phone number',
+          'headteacher of Nyagatare Secondary School',
           'NSS campus map',
           'Nyagatare Secondary School satellite map',
           'nsheke school',
@@ -103,6 +110,9 @@ export default function Index() {
 
         {/* 11. Student & Alumni Testimonials (Blueprint § 51) */}
         <Testimonials />
+
+        {/* 12. Parent Q&A to capture high-intent school search queries */}
+        <FaqSection compact />
       </main>
 
       {/* 12. Institutional 4-Column Footer (Blueprint § 50) */}

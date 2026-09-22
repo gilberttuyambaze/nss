@@ -36,6 +36,9 @@ export default function AdmissionsPage() {
           'apply to Nyagatare Secondary School',
           'school application Rwanda',
           'NSS application portal',
+          'how can a student get placed at Nyagatare Secondary School',
+          'first choice school Nyagatare',
+          'best grades for school placement Nyagatare',
         ]}
         structuredData={{
           '@context': 'https://schema.org',
@@ -66,7 +69,10 @@ export default function AdmissionsPage() {
               Apply to Nyagatare Secondary School
             </h1>
             <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-600">
-              Prospective learners and families can submit an application online, share academic background, and track progress through the applicant portal as the school reviews each submission.
+              Prospective learners and families can submit an application online, share academic background, and track progress through the applicant portal as the school reviews each submission. For students looking for a school in Nyagatare, this is the formal route for expressing interest and following the school’s application process.
+            </p>
+            <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600">
+              Families often ask: how can a student get placed at Nyagatare Secondary School? The best approach is to follow the official placement process, keep academic results strong, and, where the system allows, list Nyagatare Secondary School as a first choice. A complete application and accurate information also improve a student’s chances.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -89,6 +95,31 @@ export default function AdmissionsPage() {
                 <p className="mt-3 text-sm leading-relaxed text-slate-600">{description}</p>
               </article>
             ))}
+          </section>
+
+          <section className="mt-14 rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-slate-500">Placement and selection</p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">What students can do to improve their chances of placement</h2>
+            <div className="mt-6 grid gap-5 md:grid-cols-3">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-emerald-700">1. Choose carefully</p>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  Students who want to study at Nyagatare Secondary School should list the school as a first choice when applying or selecting schools, where the official process allows that choice. This is one of the most common ways families search for a school in Nyagatare and a strong academic path.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-emerald-700">2. Work on results</p>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  Strong grades and a good academic record improve a student’s chances of placement and show readiness for the school’s learning environment and academic focus. Best high school in Nyagatare families often look for schools with a clear commitment to results and discipline.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-emerald-700">3. Complete the process</p>
+                <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                  Students and parents should complete all required application information, provide accurate details, and monitor the applicant portal for updates and next steps. For families asking how to get their child placed during national examination selection, this is the most important practical step.
+                </p>
+              </div>
+            </div>
           </section>
 
           <section className="mt-14 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">

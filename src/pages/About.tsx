@@ -77,6 +77,9 @@ export default function AboutPage() {
             <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-600">
               Nyagatare Secondary School is a Rwandan secondary education institution in Nyagatare District, Eastern Province, committed to academic excellence, responsible citizenship, STEM development, and strong student leadership.
             </p>
+            <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-600">
+              Parents and students often search for a school at Nyagatare, a good Nyagatare high school, or a school that matches academic goals and discipline. Nyagatare Secondary School is presented as a school focused on strong learning culture, orderly student life, and clear progression through national examination preparation and school development.
+            </p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -145,6 +148,10 @@ export default function AboutPage() {
                   <li className="flex gap-3">
                     <span className="mt-1 h-2.5 w-2.5 rounded-full bg-emerald-500" />
                     <span>School leadership, student clubs, and community initiatives help strengthen confidence, communication, and service.</span>
+                  </li>
+                  <li className="flex gap-3">
+                    <span className="mt-1 h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                    <span>For families searching for a school in Nyagatare or a secondary school in Rwanda with a clear academic direction, this page gives a direct overview of the school’s identity, focus, and structure.</span>
                   </li>
                 </ul>
               </div>
