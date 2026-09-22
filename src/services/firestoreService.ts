@@ -1960,22 +1960,36 @@ export const subscribeApplicationsSettings = (
 export const getPublicAiAssistantSettings = async () => {
   try {
     const snapshot = await getDoc(doc(systemSettingsCollection, 'public_ai_assistant'))
+    const data = snapshot.exists() ? snapshot.data() : {}
+    const activeModel = data.active_model === 'openrouter' ? 'openrouter' : 'groq'
+    const groqEnabled = data.groq_enabled !== false
+    const openrouterEnabled = data.openrouter_enabled === true
+    const resolvedGroqEnabled = activeModel === 'groq' ? true : groqEnabled
+    const resolvedOpenrouterEnabled = activeModel === 'openrouter' ? true : openrouterEnabled
+
     if (!snapshot.exists()) {
       return {
         id: 'public_ai_assistant',
         enabled: true,
         hidden_message: '',
+        active_model: 'groq',
+        groq_enabled: true,
+        openrouter_enabled: false,
         updated_at: nowIso(),
       } as PublicAiAssistantSettings
     }
 
     return {
       id: snapshot.id,
-      enabled: snapshot.data().enabled !== false,
-      hidden_message: (snapshot.data().hidden_message as string | undefined) ?? '',
-      updated_at: (snapshot.data().updated_at as string | undefined) ?? nowIso(),
-      updated_by: snapshot.data().updated_by as string | undefined,
-      updated_by_role: snapshot.data().updated_by_role as string | undefined,
+      enabled: data.enabled !== false,
+      hidden_message: (data.hidden_message as string | undefined) ?? '',
+      active_model: activeModel,
+      groq_enabled: resolvedGroqEnabled,
+      openrouter_enabled: resolvedOpenrouterEnabled,
+      provider_failure_reported_at: (data.provider_failure_reported_at as string | null | undefined) ?? null,
+      updated_at: (data.updated_at as string | undefined) ?? nowIso(),
+      updated_by: data.updated_by as string | undefined,
+      updated_by_role: data.updated_by_role as string | undefined,
     } as PublicAiAssistantSettings
   } catch (error) {
     console.error('Error fetching public AI assistant settings:', error)
@@ -1983,6 +1997,9 @@ export const getPublicAiAssistantSettings = async () => {
       id: 'public_ai_assistant',
       enabled: true,
       hidden_message: '',
+      active_model: 'groq',
+      groq_enabled: true,
+      openrouter_enabled: false,
       updated_at: nowIso(),
     } as PublicAiAssistantSettings
   }
@@ -1996,11 +2013,21 @@ export const subscribePublicAiAssistantSettings = (
   return onSnapshot(
     settingsRef,
     (snapshot) => {
+      const data = snapshot.exists() ? snapshot.data() : {}
+      const activeModel = data.active_model === 'openrouter' ? 'openrouter' : 'groq'
+      const groqEnabled = data.groq_enabled !== false
+      const openrouterEnabled = data.openrouter_enabled === true
+      const resolvedGroqEnabled = activeModel === 'groq' ? true : groqEnabled
+      const resolvedOpenrouterEnabled = activeModel === 'openrouter' ? true : openrouterEnabled
+
       if (!snapshot.exists()) {
         callback({
           id: 'public_ai_assistant',
           enabled: true,
           hidden_message: '',
+          active_model: 'groq',
+          groq_enabled: true,
+          openrouter_enabled: false,
           updated_at: nowIso(),
         })
         return
@@ -2008,11 +2035,15 @@ export const subscribePublicAiAssistantSettings = (
 
       callback({
         id: snapshot.id,
-        enabled: snapshot.data().enabled !== false,
-        hidden_message: (snapshot.data().hidden_message as string | undefined) ?? '',
-        updated_at: (snapshot.data().updated_at as string | undefined) ?? nowIso(),
-        updated_by: snapshot.data().updated_by as string | undefined,
-        updated_by_role: snapshot.data().updated_by_role as string | undefined,
+        enabled: data.enabled !== false,
+        hidden_message: (data.hidden_message as string | undefined) ?? '',
+        active_model: activeModel,
+        groq_enabled: resolvedGroqEnabled,
+        openrouter_enabled: resolvedOpenrouterEnabled,
+        provider_failure_reported_at: (data.provider_failure_reported_at as string | null | undefined) ?? null,
+        updated_at: (data.updated_at as string | undefined) ?? nowIso(),
+        updated_by: data.updated_by as string | undefined,
+        updated_by_role: data.updated_by_role as string | undefined,
       })
     },
     (error) => {
@@ -2021,6 +2052,9 @@ export const subscribePublicAiAssistantSettings = (
         id: 'public_ai_assistant',
         enabled: true,
         hidden_message: '',
+        active_model: 'groq',
+        groq_enabled: true,
+        openrouter_enabled: false,
         updated_at: nowIso(),
       })
     }
@@ -2030,21 +2064,42 @@ export const subscribePublicAiAssistantSettings = (
 export const updatePublicAiAssistantSettings = async ({
   enabled,
   hidden_message,
+  active_model,
+  groq_enabled,
+  openrouter_enabled,
   updated_by,
   updated_by_role,
 }: {
   enabled: boolean
   hidden_message?: string
+  active_model?: 'groq' | 'openrouter'
+  groq_enabled?: boolean
+  openrouter_enabled?: boolean
   updated_by: string
   updated_by_role: string
 }) => {
   const timestamp = nowIso()
+  const normalizedActiveModel = active_model === 'openrouter' ? 'openrouter' : 'groq'
+  const normalizedGroqEnabled = groq_enabled !== undefined ? groq_enabled : true
+  const normalizedOpenrouterEnabled = openrouter_enabled !== undefined ? openrouter_enabled : false
+  const enforcedGroqEnabled = normalizedActiveModel === 'groq' ? true : normalizedGroqEnabled
+  const enforcedOpenrouterEnabled = normalizedActiveModel === 'openrouter' ? true : normalizedOpenrouterEnabled
+  const finalActiveModel = normalizedActiveModel === 'groq' && !enforcedGroqEnabled
+    ? (normalizedOpenrouterEnabled ? 'openrouter' : 'groq')
+    : normalizedActiveModel === 'openrouter' && !enforcedOpenrouterEnabled
+      ? (normalizedGroqEnabled ? 'groq' : 'openrouter')
+      : normalizedActiveModel
+  const finalGroqEnabled = finalActiveModel === 'groq' ? true : normalizedGroqEnabled
+  const finalOpenrouterEnabled = finalActiveModel === 'openrouter' ? true : normalizedOpenrouterEnabled
   const settingsRef = doc(systemSettingsCollection, 'public_ai_assistant')
   await setDoc(
     settingsRef,
     removeUndefined({
       enabled,
       hidden_message: hidden_message?.trim() || '',
+      active_model: finalActiveModel,
+      groq_enabled: finalGroqEnabled,
+      openrouter_enabled: finalOpenrouterEnabled,
       updated_at: timestamp,
       updated_by,
       updated_by_role,
@@ -2056,6 +2111,9 @@ export const updatePublicAiAssistantSettings = async ({
     id: 'public_ai_assistant',
     enabled,
     hidden_message: hidden_message?.trim() || '',
+    active_model: finalActiveModel,
+    groq_enabled: finalGroqEnabled,
+    openrouter_enabled: finalOpenrouterEnabled,
     updated_at: timestamp,
     updated_by,
     updated_by_role,

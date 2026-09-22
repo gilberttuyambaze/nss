@@ -111,6 +111,10 @@ export interface PublicAiAssistantSettings {
   id: string
   enabled: boolean
   hidden_message?: string
+  active_model?: 'groq' | 'openrouter'
+  groq_enabled?: boolean
+  openrouter_enabled?: boolean
+  provider_failure_reported_at?: string | null
   updated_at: string
   updated_by?: string
   updated_by_role?: string

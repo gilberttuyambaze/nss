@@ -1,12 +1,44 @@
 const GROQ_BASE_URL = 'https://api.groq.com/openai/v1'
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
 
-/**
- * The order is intentional: Groq is the fast primary provider and OpenRouter
- * is the independent fallback. Keep keys server-only; no VITE_ prefix.
- */
+export function normaliseAiProviderSelection(settings = {}) {
+  const preferredModel = settings.active_model === 'openrouter' ? 'openrouter' : 'groq'
+  const groqAvailable = settings.groq_enabled !== false
+  const openrouterAvailable = settings.openrouter_enabled === true
+
+  let activeModel = preferredModel
+
+  if (preferredModel === 'groq' && !groqAvailable) {
+    activeModel = openrouterAvailable ? 'openrouter' : 'groq'
+  }
+
+  if (preferredModel === 'openrouter' && !openrouterAvailable) {
+    activeModel = groqAvailable ? 'groq' : 'openrouter'
+  }
+
+  if (activeModel === 'groq') {
+    return {
+      active_model: 'groq',
+      groq_enabled: true,
+      openrouter_enabled: false,
+    }
+  }
+
+  return {
+    active_model: 'openrouter',
+    groq_enabled: false,
+    openrouter_enabled: true,
+  }
+}
+
 export function getAiProviderConfigs() {
-  return [
+  const effectiveMode = normaliseAiProviderSelection({
+    active_model: process.env.AI_ACTIVE_MODEL,
+    groq_enabled: process.env.GROQ_API_KEY ? true : false,
+    openrouter_enabled: process.env.OPENROUTER_API_KEY ? true : false,
+  })
+
+  const configured = [
     process.env.GROQ_API_KEY
       ? {
           apiKey: process.env.GROQ_API_KEY,
@@ -24,6 +56,9 @@ export function getAiProviderConfigs() {
         }
       : null,
   ].filter(Boolean)
+
+  const selected = configured.find((item) => item.provider === effectiveMode.active_model)
+  return selected ? [selected] : configured
 }
 
 export function getProviderHeaders(providerConfig) {

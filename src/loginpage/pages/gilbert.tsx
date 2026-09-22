@@ -40,6 +40,9 @@ export default function GilbertPage() {
     id: 'public_ai_assistant',
     enabled: true,
     hidden_message: '',
+    active_model: 'groq',
+    groq_enabled: true,
+    openrouter_enabled: false,
     updated_at: '',
   })
   const [hiddenMessageDraft, setHiddenMessageDraft] = useState('')
@@ -153,6 +156,9 @@ export default function GilbertPage() {
       const updated = await updatePublicAiAssistantSettings({
         enabled,
         hidden_message: hiddenMessageDraft,
+        active_model: settings.active_model || 'groq',
+        groq_enabled: settings.groq_enabled !== false,
+        openrouter_enabled: settings.openrouter_enabled === true,
         updated_by: accessProfile.fullName || accessProfile.displayName,
         updated_by_role: accessProfile.role,
       })
@@ -164,6 +170,27 @@ export default function GilbertPage() {
     }
   }
 
+  const handleSetActiveModel = async (nextModel: 'groq' | 'openrouter') => {
+    if (!canManageVisibility) return
+    setSavingMessage('')
+    try {
+      const updated = await updatePublicAiAssistantSettings({
+        enabled: settings.enabled,
+        hidden_message: hiddenMessageDraft,
+        active_model: nextModel,
+        groq_enabled: nextModel === 'groq',
+        openrouter_enabled: nextModel === 'openrouter',
+        updated_by: accessProfile.fullName || accessProfile.displayName,
+        updated_by_role: accessProfile.role,
+      })
+      setSettings(updated)
+      setSavingMessage(`Public AI provider switched to ${nextModel === 'groq' ? 'Groq' : 'OpenRouter'}.`)
+    } catch (error) {
+      console.error('Failed to switch public AI model:', error)
+      setSavingMessage('Could not switch the public AI provider right now.')
+    }
+  }
+
   const handleSaveHiddenMessage = async () => {
     if (!canManageVisibility) return
     setSavingMessage('')
@@ -171,6 +198,9 @@ export default function GilbertPage() {
       const updated = await updatePublicAiAssistantSettings({
         enabled: settings.enabled,
         hidden_message: hiddenMessageDraft,
+        active_model: settings.active_model || 'groq',
+        groq_enabled: settings.groq_enabled !== false,
+        openrouter_enabled: settings.openrouter_enabled === true,
         updated_by: accessProfile.fullName || accessProfile.displayName,
         updated_by_role: accessProfile.role,
       })
@@ -285,6 +315,34 @@ export default function GilbertPage() {
               >
                 Hide GILBERT
               </Button>
+            </div>
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/80 p-4">
+              <p className="font-semibold text-white">AI model switch</p>
+              <p className="mt-1 text-sm text-slate-400">
+                Only one public AI model can be active. Groq is the default and OpenRouter is the alternate mode.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  className={settings.active_model === 'groq' ? 'bg-nss-blue text-white' : 'border-slate-700 bg-slate-900 text-slate-100'}
+                  variant={settings.active_model === 'groq' ? 'default' : 'outline'}
+                  onClick={() => void handleSetActiveModel('groq')}
+                  disabled={!canManageVisibility}
+                >
+                  Groq
+                </Button>
+                <Button
+                  className={settings.active_model === 'openrouter' ? 'bg-violet-600 text-white' : 'border-slate-700 bg-slate-900 text-slate-100'}
+                  variant={settings.active_model === 'openrouter' ? 'default' : 'outline'}
+                  onClick={() => void handleSetActiveModel('openrouter')}
+                  disabled={!canManageVisibility}
+                >
+                  OpenRouter
+                </Button>
+              </div>
+              <p className="mt-3 text-xs text-slate-400">
+                Current public model: <span className="font-semibold text-white">{settings.active_model === 'openrouter' ? 'OpenRouter' : 'Groq'}</span>
+              </p>
             </div>
           </div>
 

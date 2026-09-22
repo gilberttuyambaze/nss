@@ -1,6 +1,94 @@
-import { getAiProviderConfigs, getProviderHeaders } from './ai-providers.js'
+import { getAiProviderConfigs, getProviderHeaders, normaliseAiProviderSelection } from './ai-providers.js'
 
 const REQUEST_TIMEOUT_MS = 8000
+
+function buildFailureEmailHtml({ provider, message, pagePath, visitor, assistantType }) {
+  const safeProvider = String(provider || 'unknown provider')
+  const safePage = String(pagePath || '/').replace(/</g, '&lt;')
+  const safeVisitorName = String(visitor?.name || 'Website visitor').replace(/</g, '&lt;')
+  const safeVisitorEmail = String(visitor?.email || 'not provided').replace(/</g, '&lt;')
+  const safeMessage = String(message || '').replace(/</g, '&lt;')
+
+  return `
+    <div style="font-family:Arial,sans-serif;background:#020617;padding:32px;color:#e2e8f0;">
+      <div style="max-width:720px;margin:0 auto;background:#0f172a;border:1px solid rgba(34,211,238,0.25);border-radius:20px;padding:28px;">
+        <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:#67e8f9;">NSS System Alert</p>
+        <h1 style="margin:0 0 16px;font-size:28px;line-height:1.3;color:#ffffff;">Public AI provider failed</h1>
+        <p style="margin:0 0 12px;font-size:16px;line-height:1.7;">
+          The active public AI model <strong>${safeProvider}</strong> failed while the website assistant was answering a visitor question.
+        </p>
+        <p style="margin:0 0 12px;font-size:16px;line-height:1.7;">
+          Please review the current AI provider settings and switch the website to the working model if required.
+        </p>
+        <ul style="margin:0 0 20px;padding-left:18px;font-size:15px;line-height:1.8;color:#cbd5e1;">
+          <li><strong>Page:</strong> ${safePage}</li>
+          <li><strong>Visitor:</strong> ${safeVisitorName}</li>
+          <li><strong>Email:</strong> ${safeVisitorEmail}</li>
+          <li><strong>Assistant type:</strong> ${assistantType === 'library_tutor' ? 'Library Tutor' : 'Public Guide'}</li>
+          <li><strong>Message:</strong> ${safeMessage}</li>
+        </ul>
+        <p style="margin:0;font-size:14px;line-height:1.7;color:#94a3b8;">
+          This alert was generated automatically so the public assistant can continue with a working model selection.
+        </p>
+      </div>
+    </div>
+  `
+}
+
+async function sendProviderFailureAlert({ provider, message, pagePath, visitor, assistantType }) {
+  const supportEmail = process.env.NSS_SUPPORT_EMAIL || process.env.BREVO_FROM_EMAIL || 'nshekschool@yahoo.com'
+  const adminEmail = process.env.NSS_SUPERADMIN_EMAIL || process.env.VITE_ADMIN_EMAILS || 'gilberttuyambaze00@gmail.com'
+  const brevoApiKey = process.env.BREVO_API_KEY
+
+  if (!brevoApiKey) {
+    console.warn(`[Public AI failure alert] Missing BREVO_API_KEY. Provider: ${provider}. Admin email: ${adminEmail}`)
+    return { ok: false, simulated: true }
+  }
+
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': brevoApiKey,
+        'Content-Type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: {
+          name: 'NSS System Alert',
+          email: supportEmail,
+        },
+        to: [{ email: adminEmail.split(',')[0].trim() || 'gilberttuyambaze00@gmail.com', name: 'Super Admin' }],
+        subject: 'NSS public AI model failed and needs attention',
+        htmlContent: buildFailureEmailHtml({ provider, message, pagePath, visitor, assistantType }),
+      }),
+    })
+
+    const data = await response.json().catch(() => null)
+    if (!response.ok) {
+      console.warn('[Public AI failure alert] Brevo rejected the alert:', data)
+      return { ok: false, provider: 'brevo', details: data }
+    }
+
+    return { ok: true, provider: 'brevo', messageId: data?.messageId || null }
+  } catch (error) {
+    console.warn('[Public AI failure alert] Could not send failure alert:', error)
+    return { ok: false, provider: 'brevo', error: error instanceof Error ? error.message : 'Unknown email error' }
+  }
+}
+
+function getConfiguredActiveProviderSettings() {
+  const normalized = normaliseAiProviderSelection({
+    active_model: process.env.AI_ACTIVE_MODEL || 'groq',
+    groq_enabled: Boolean(process.env.GROQ_API_KEY),
+    openrouter_enabled: Boolean(process.env.OPENROUTER_API_KEY),
+  })
+
+  return {
+    ...normalized,
+    active_model: normalized.active_model || 'groq',
+  }
+}
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -118,6 +206,7 @@ function buildPublicFallback(message, publicContext = {}) {
 
 async function callPublicAi({ history, message, visitor, publicContext, pagePath, assistantType = 'public_guide' }) {
   const providerConfigs = getAiProviderConfigs()
+  const activeProviderSettings = getConfiguredActiveProviderSettings()
   if (!providerConfigs.length) {
     return jsonResponse({ id: null, reply: buildPublicFallback(message, publicContext), summary: `Visitor asked about ${message.slice(0, 120)}`, fallback: true })
   }
@@ -130,53 +219,72 @@ async function callPublicAi({ history, message, visitor, publicContext, pagePath
         .join('\n')
     : ''
 
+  const providerErrorDetail = []
+
   for (const providerConfig of providerConfigs) {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
     try {
       const payload = {
         model: providerConfig.model,
-      temperature: 0.2,
-      max_tokens: assistantType === 'library_tutor' ? 700 : 320,
-      messages: [
-        {
-          role: 'system',
-          content: buildPublicAssistantInstructions({ visitor, publicContext, pagePath, assistantType }),
-        },
-        ...(normalizedHistory
-          ? [
-              {
-                role: 'user',
-                content: `Recent conversation:\n${normalizedHistory}`,
-              },
-            ]
-          : []),
-        {
-          role: 'user',
-          content: `Latest visitor message: ${message}`,
-        },
-      ],
-    }
+        temperature: 0.2,
+        max_tokens: assistantType === 'library_tutor' ? 700 : 320,
+        messages: [
+          {
+            role: 'system',
+            content: buildPublicAssistantInstructions({ visitor, publicContext, pagePath, assistantType }),
+          },
+          ...(normalizedHistory
+            ? [
+                {
+                  role: 'user',
+                  content: `Recent conversation:\n${normalizedHistory}`,
+                },
+              ]
+            : []),
+          {
+            role: 'user',
+            content: `Latest visitor message: ${message}`,
+          },
+        ],
+      }
 
       const response = await fetch(`${providerConfig.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: getProviderHeaders(providerConfig),
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    })
+        method: 'POST',
+        headers: getProviderHeaders(providerConfig),
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      })
 
       const data = await response.json().catch(() => null)
-      if (!response.ok) continue
+      if (!response.ok) {
+        providerErrorDetail.push(`${providerConfig.provider}: http ${response.status}`)
+        continue
+      }
       const outputText = data?.choices?.[0]?.message?.content || data?.output_text || ''
-      if (!outputText.trim()) continue
+      if (!outputText.trim()) {
+        providerErrorDetail.push(`${providerConfig.provider}: empty response`)
+        continue
+      }
       const reply = normaliseModelReply(outputText)
       const summary = `Visitor asked about ${message.slice(0, 120)}`
       return jsonResponse({ id: data.id || data?.choices?.[0]?.message?.id || null, reply, summary, provider: providerConfig.provider, assistantType })
-    } catch {
-      // Try the next configured provider without exposing provider failures.
+    } catch (error) {
+      providerErrorDetail.push(`${providerConfig.provider}: ${error instanceof Error ? error.message : 'request failed'}`)
     } finally {
       clearTimeout(timeout)
     }
+  }
+
+  if (providerErrorDetail.length) {
+    const activeProvider = activeProviderSettings.active_model || 'groq'
+    await sendProviderFailureAlert({
+      provider: activeProvider,
+      message,
+      pagePath,
+      visitor,
+      assistantType,
+    })
   }
 
   return jsonResponse({ id: null, reply: buildPublicFallback(message, publicContext), summary: `Visitor asked about ${message.slice(0, 120)}`, fallback: true })

@@ -91,6 +91,9 @@ export default function ControlCenterPage() {
     id: 'public_ai_assistant',
     enabled: true,
     hidden_message: '',
+    active_model: 'groq',
+    groq_enabled: true,
+    openrouter_enabled: false,
     updated_at: '',
   })
   const [publicAiHiddenMessageDraft, setPublicAiHiddenMessageDraft] = useState('')
@@ -372,6 +375,9 @@ export default function ControlCenterPage() {
       const updated = await updatePublicAiAssistantSettings({
         enabled,
         hidden_message: publicAiHiddenMessageDraft,
+        active_model: publicAiSettings.active_model || 'groq',
+        groq_enabled: publicAiSettings.groq_enabled !== false,
+        openrouter_enabled: publicAiSettings.openrouter_enabled === true,
         updated_by: accessProfile.fullName || accessProfile.displayName,
         updated_by_role: accessProfile.role,
       })
@@ -393,6 +399,9 @@ export default function ControlCenterPage() {
       const updated = await updatePublicAiAssistantSettings({
         enabled: publicAiSettings.enabled,
         hidden_message: publicAiHiddenMessageDraft,
+        active_model: publicAiSettings.active_model || 'groq',
+        groq_enabled: publicAiSettings.groq_enabled !== false,
+        openrouter_enabled: publicAiSettings.openrouter_enabled === true,
         updated_by: accessProfile.fullName || accessProfile.displayName,
         updated_by_role: accessProfile.role,
       })
@@ -401,6 +410,28 @@ export default function ControlCenterPage() {
     } catch (error) {
       console.error('Failed to save public AI assistant notice:', error)
       setSavingMessage('Could not update the public assistant notice right now.')
+    }
+  }
+
+  const handleSetActiveModel = async (nextModel: 'groq' | 'openrouter') => {
+    const nextGroqEnabled = nextModel === 'groq'
+    const nextOpenrouterEnabled = nextModel === 'openrouter'
+    setSavingMessage('')
+    try {
+      const updated = await updatePublicAiAssistantSettings({
+        enabled: publicAiSettings.enabled,
+        hidden_message: publicAiHiddenMessageDraft,
+        active_model: nextModel,
+        groq_enabled: nextGroqEnabled,
+        openrouter_enabled: nextOpenrouterEnabled,
+        updated_by: accessProfile.fullName || accessProfile.displayName,
+        updated_by_role: accessProfile.role,
+      })
+      setPublicAiSettings(updated)
+      setSavingMessage(`Public AI provider switched to ${nextModel === 'groq' ? 'Groq' : 'OpenRouter'} as the active model.`)
+    } catch (error) {
+      console.error('Failed to switch public AI model:', error)
+      setSavingMessage('Could not switch the public AI provider right now.')
     }
   }
 
@@ -561,6 +592,31 @@ export default function ControlCenterPage() {
                   <EyeOff className="h-4 w-4" />
                   Hide Public AI
                 </Button>
+              </div>
+              <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/80 p-4">
+                <div>
+                  <p className="font-semibold text-white">Active model</p>
+                  <p className="mt-1 text-sm text-slate-300">Only one model can be active at a time. The public assistant uses the selected provider for all website responses.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant={publicAiSettings.active_model === 'groq' ? 'default' : 'outline'}
+                    className={publicAiSettings.active_model === 'groq' ? 'bg-nss-blue text-white' : 'border-slate-700 bg-slate-900 text-slate-100'}
+                    onClick={() => void handleSetActiveModel('groq')}
+                  >
+                    Groq
+                  </Button>
+                  <Button
+                    variant={publicAiSettings.active_model === 'openrouter' ? 'default' : 'outline'}
+                    className={publicAiSettings.active_model === 'openrouter' ? 'bg-violet-600 text-white' : 'border-slate-700 bg-slate-900 text-slate-100'}
+                    onClick={() => void handleSetActiveModel('openrouter')}
+                  >
+                    OpenRouter
+                  </Button>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Current mode: <span className="font-semibold text-white">{publicAiSettings.active_model === 'openrouter' ? 'OpenRouter' : 'Groq'}</span>
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="public-ai-hidden-message" className="text-slate-200">
