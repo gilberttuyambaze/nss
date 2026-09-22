@@ -2,5 +2,16 @@ User-agent: *
 Allow: /
 Allow: /images/
 Allow: /assets/
+Disallow: /system/
+Disallow: /admin
+Disallow: /login
+Disallow: /library/
+Disallow: /applicant-portal
+Disallow: /student-portal
+Disallow: /system
+Disallow: /about-the-developer
+Disallow: /feedback
+Allow: /about
+Allow: /admissions
 
 Sitemap: https://www.nyagataress.edu.rw/sitemap.xml

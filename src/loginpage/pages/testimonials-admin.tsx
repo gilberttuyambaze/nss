@@ -369,23 +369,7 @@ export default function TestimonialsAdminPage() {
         title="Testimonials Moderation"
         description="Review, approve, reject, or hide community testimonials before they appear on the public website."
       >
-        {/* Seed initial data — one-time action */}
-        <div className="flex items-center justify-between mb-4 p-3 rounded-2xl border border-dashed border-amber-300 bg-amber-50/60">
-          <div>
-            <p className="text-xs font-bold text-amber-800">Seed Initial Testimonials</p>
-            <p className="text-[11px] text-amber-700 mt-0.5">
-              Push the 3 original hardcoded testimonials to Firestore as approved entries. Idempotent — safe to run multiple times.
-            </p>
-          </div>
-          <Button
-            size="sm"
-            disabled={seeding}
-            onClick={handleSeed}
-            className="shrink-0 ml-4 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4"
-          >
-            {seeding ? 'Seeding…' : 'Seed Data'}
-          </Button>
-        </div>
+       
 
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">

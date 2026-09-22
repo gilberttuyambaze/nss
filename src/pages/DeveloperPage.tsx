@@ -337,8 +337,21 @@ export default function DeveloperPage() {
   return (
     <>
       <Seo
-        title="About the Developer — Gilbert TUYAMBAZE"
-        description="Gilbert TUYAMBAZE is a Full-Stack Developer based in Kigali, Rwanda, A2SV Software Engineering Fellow, and NSS Alumnus (Class of 2024). He designed and built the Nyagatare Secondary School digital platform."
+        title="About the Developer | Nyagatare Secondary School"
+        description="Learn about the developer behind the Nyagatare Secondary School digital platform, including his work in web development and software engineering."
+        path="/about-the-developer"
+        robots="noindex,nofollow"
+        structuredData={{
+          '@context': 'https://schema.org',
+          '@type': 'ProfilePage',
+          name: 'Developer Profile | Nyagatare Secondary School',
+          url: 'https://www.nyagataress.edu.rw/about-the-developer',
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'Nyagatare Secondary School',
+            url: 'https://www.nyagataress.edu.rw/',
+          },
+        }}
       />
       <Header variant="default" />
       <main className="min-h-screen bg-white">

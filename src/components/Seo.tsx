@@ -13,6 +13,30 @@ type SeoProps = {
 const siteName = 'Nyagatare Secondary School'
 const fallbackOrigin = 'https://www.nyagataress.edu.rw'
 
+const normalizePath = (value: string) => {
+  if (!value) return '/'
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      return new URL(value).pathname
+    } catch {
+      return '/'
+    }
+  }
+
+  return value.startsWith('/') ? value : `/${value}`
+}
+
+const resolveBaseOrigin = () => {
+  if (typeof window === 'undefined') return fallbackOrigin
+
+  const origin = window.location.origin
+  if (origin && !origin.includes('localhost') && !origin.includes('127.0.0.1')) {
+    return origin
+  }
+
+  return fallbackOrigin
+}
+
 const ensureMeta = (selector: string, attributes: Record<string, string>) => {
   let element = document.head.querySelector(selector) as HTMLMetaElement | null
   if (!element) {
@@ -59,9 +83,10 @@ export default function Seo({
   structuredData,
 }: SeoProps) {
   useEffect(() => {
-    const origin = window.location.origin || fallbackOrigin
-    const canonicalUrl = new URL(path, origin).toString()
-    const imageUrl = new URL(image, origin).toString()
+    const origin = resolveBaseOrigin()
+    const canonicalPath = normalizePath(path)
+    const canonicalUrl = new URL(canonicalPath, origin).toString()
+    const imageUrl = new URL(image.startsWith('/') ? image : `/${image}`, origin).toString()
     const mergedKeywords = Array.from(
       new Set([
         'Nyagatare Secondary School',
@@ -83,6 +108,7 @@ export default function Seo({
     ensureMeta('meta[property="og:image"]', { property: 'og:image', content: imageUrl })
     ensureMeta('meta[property="og:type"]', { property: 'og:type', content: 'website' })
     ensureMeta('meta[property="og:site_name"]', { property: 'og:site_name', content: siteName })
+    ensureMeta('meta[property="og:locale"]', { property: 'og:locale', content: 'en_RW' })
     ensureMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: title })
     ensureMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: description })
     ensureMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: imageUrl })

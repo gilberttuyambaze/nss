@@ -16,7 +16,29 @@ export default function Privacy() {
 
   return (
     <>
-      <Seo title="Privacy & Analytics | Nyagatare Secondary School" description="How Nyagatare Secondary School uses privacy-conscious website analytics." />
+      <Seo
+        title="Privacy & Analytics | Nyagatare Secondary School"
+        description="How Nyagatare Secondary School uses privacy-conscious website analytics."
+        path="/privacy"
+        structuredData={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: 'Nyagatare Secondary School Privacy & Analytics',
+          url: 'https://www.nyagataress.edu.rw/privacy',
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'Nyagatare Secondary School',
+            url: 'https://www.nyagataress.edu.rw/',
+          },
+          breadcrumb: {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.nyagataress.edu.rw/' },
+              { '@type': 'ListItem', position: 2, name: 'Privacy & Analytics', item: 'https://www.nyagataress.edu.rw/privacy' },
+            ],
+          },
+        }}
+      />
       <Header />
       <main className="bg-slate-50 py-14 sm:py-20">
         <article className="mx-auto max-w-3xl px-4 sm:px-6">

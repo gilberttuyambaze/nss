@@ -36,6 +36,8 @@ const TestimonialsPage = lazy(() => import('./pages/Testimonials'));
 const FeedbackPage = lazy(() => import('./pages/Feedback'));
 const DeveloperPage = lazy(() => import('./pages/DeveloperPage'));
 const PrivacyPage = lazy(() => import('./pages/Privacy'));
+const AboutPage = lazy(() => import('./pages/About'));
+const AdmissionsPage = lazy(() => import('./pages/Admissions'));
 // System pages
 const SystemLayout = lazy(() => import('@/loginpage/components/SystemLayout').then((module) => ({ default: module.SystemLayout })));
 const SystemIndexPage = lazy(() => import('@/loginpage/pages'));
@@ -122,6 +124,8 @@ const App = () => (
               <Route path="/enrollment" element={<Enrollment />} />
               <Route path="/events" element={<Events />} />
               <Route path="/blog" element={<Blog />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/admissions" element={<AdmissionsPage />} />
               <Route path="/board-members" element={<BoardMembers />} />
               <Route path="/applicant-portal" element={<StudentPortal />} />
               <Route path="/student-portal" element={<LegacyApplicantPortalRedirect />} />

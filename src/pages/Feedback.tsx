@@ -265,7 +265,19 @@ export default function FeedbackPage() {
       <Seo
         title="Feedback — Nyagatare Secondary School"
         description="Share your feedback, suggestions, or concerns with the NSS team. We read every submission."
-        
+        path="/feedback"
+        robots="noindex,nofollow"
+        structuredData={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: 'Nyagatare Secondary School Feedback',
+          url: 'https://www.nyagataress.edu.rw/feedback',
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'Nyagatare Secondary School',
+            url: 'https://www.nyagataress.edu.rw/',
+          },
+        }}
       />
       <Header variant="default" />
       <main className="min-h-screen bg-[#f8fafc]">

@@ -110,7 +110,25 @@ export default function TestimonialsPage() {
       <Seo
         title="Testimonials — Nyagatare Secondary School"
         description="Read stories from students, alumni, parents, and teachers about their experiences at Nyagatare Secondary School."
-        
+        path="/testimonials"
+        structuredData={{
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Nyagatare Secondary School Testimonials',
+          url: 'https://www.nyagataress.edu.rw/testimonials',
+          isPartOf: {
+            '@type': 'WebSite',
+            name: 'Nyagatare Secondary School',
+            url: 'https://www.nyagataress.edu.rw/',
+          },
+          breadcrumb: {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.nyagataress.edu.rw/' },
+              { '@type': 'ListItem', position: 2, name: 'Testimonials', item: 'https://www.nyagataress.edu.rw/testimonials' },
+            ],
+          },
+        }}
       />
       <Header variant="default" />
       <main className="min-h-screen bg-[#f8fafc]">
