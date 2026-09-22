@@ -182,7 +182,7 @@ function TestimonialRow({
           <div className="flex flex-wrap gap-2 pt-1">
             {item.status !== 'approved' && (
               <Button size="sm" onClick={() => onStatusChange(item.id, 'approved')} className="h-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                <CheckCircle2 className="h-3.5 w-3.5" /> Publish
               </Button>
             )}
             {item.status !== 'rejected' && (
@@ -258,7 +258,7 @@ function CommentAdminRow({ comment }: { comment: Comment }) {
       <p className="text-xs text-slate-700">{comment.comment}</p>
       <div className="flex gap-1.5 flex-wrap">
         {comment.status !== 'approved' && (
-          <Button size="sm" disabled={updating} onClick={() => setStatus('approved')} className="h-6 rounded-full text-[10px] bg-emerald-600 text-white px-2.5">Approve</Button>
+          <Button size="sm" disabled={updating} onClick={() => setStatus('approved')} className="h-6 rounded-full text-[10px] bg-emerald-600 text-white px-2.5">Publish</Button>
         )}
         {comment.status !== 'hidden' && (
           <Button size="sm" variant="outline" disabled={updating} onClick={() => setStatus('hidden')} className="h-6 rounded-full text-[10px] px-2.5">Hide</Button>
@@ -367,7 +367,7 @@ export default function TestimonialsAdminPage() {
     <div className="space-y-6">
       <Card
         title="Testimonials Moderation"
-        description="Review, approve, reject, or hide community testimonials before they appear on the public website."
+        description="Community testimonials are published immediately. Use the controls below only to hide, reject, or edit entries when needed."
       >
        
 
@@ -375,8 +375,8 @@ export default function TestimonialsAdminPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Total', value: counts.all, color: 'text-slate-700' },
-            { label: 'Pending', value: counts.pending, color: 'text-amber-700' },
-            { label: 'Approved', value: counts.approved, color: 'text-emerald-700' },
+            { label: 'Published', value: counts.approved, color: 'text-emerald-700' },
+            { label: 'Hidden', value: counts.hidden, color: 'text-slate-700' },
             { label: 'Comments', value: comments.length, color: 'text-blue-700' },
           ].map((s) => (
             <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-4 text-center">
@@ -440,15 +440,15 @@ export default function TestimonialsAdminPage() {
         )}
       </Card>
 
-      {/* Pending comments needing review */}
-      {comments.filter((c) => c.status === 'pending').length > 0 && (
+      {/* Public comments */}
+      {comments.filter((c) => c.status !== 'hidden').length > 0 && (
         <Card
-          title="Pending Comments"
-          description="Comments awaiting moderation. These will not appear publicly until approved."
+          title="Published Comments"
+          description="Comments are live immediately after posting. Use hide or delete if a comment should be removed."
         >
           <div className="space-y-3">
             {comments
-              .filter((c) => c.status === 'pending')
+              .filter((c) => c.status !== 'hidden')
               .map((c) => <CommentAdminRow key={c.id} comment={c} />)}
           </div>
         </Card>

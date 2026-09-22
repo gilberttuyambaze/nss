@@ -101,7 +101,7 @@ function CommentAdminRow({ comment }: { comment: Comment }) {
       <p className="text-xs text-slate-700">{comment.comment}</p>
       <div className="flex gap-1.5 flex-wrap">
         {comment.status !== 'approved' && (
-          <Button size="sm" disabled={updating} onClick={() => setStatus('approved')} className="h-6 rounded-full text-[10px] bg-emerald-600 text-white px-2.5">Approve</Button>
+          <Button size="sm" disabled={updating} onClick={() => setStatus('approved')} className="h-6 rounded-full text-[10px] bg-emerald-600 text-white px-2.5">Publish</Button>
         )}
         {comment.status !== 'hidden' && (
           <Button size="sm" variant="outline" disabled={updating} onClick={() => setStatus('hidden')} className="h-6 rounded-full text-[10px] px-2.5">Hide</Button>
@@ -303,14 +303,14 @@ export default function FeedbackAdminPage() {
     <div className="space-y-6">
       <Card
         title="Feedback Moderation"
-        description="Review community feedback. Resolved items can be made public to share with the school community."
+        description="Public feedback is published immediately. Use hide or delete controls only when something should be removed from the website."
       >
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Total', value: counts.all, color: 'text-slate-700' },
-            { label: 'Pending', value: counts.pending, color: 'text-amber-700' },
-            { label: 'Resolved', value: counts.resolved, color: 'text-emerald-700' },
+            { label: 'Published', value: counts.resolved, color: 'text-emerald-700' },
+            { label: 'Hidden', value: counts.hidden, color: 'text-slate-700' },
             { label: 'Public', value: counts.publicCount, color: 'text-blue-700' },
           ].map((s) => (
             <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-4 text-center">
@@ -368,10 +368,10 @@ export default function FeedbackAdminPage() {
         )}
       </Card>
 
-      {comments.filter((c) => c.status === 'pending').length > 0 && (
-        <Card title="Pending Comments" description="Feedback comments awaiting moderation.">
+      {comments.filter((c) => c.status !== 'hidden').length > 0 && (
+        <Card title="Published Comments" description="Feedback comments are live immediately after posting.">
           <div className="space-y-3">
-            {comments.filter((c) => c.status === 'pending').map((c) => <CommentAdminRow key={c.id} comment={c} />)}
+            {comments.filter((c) => c.status !== 'hidden').map((c) => <CommentAdminRow key={c.id} comment={c} />)}
           </div>
         </Card>
       )}

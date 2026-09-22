@@ -120,7 +120,7 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
             </div>
             <div>
               <h2 className="text-sm font-bold text-slate-900">Share Your Story</h2>
-              <p className="text-[11px] text-slate-500">Your testimonial will be reviewed before publishing.</p>
+              <p className="text-[11px] text-slate-500">Your testimonial is published automatically.</p>
             </div>
           </div>
           <button
@@ -142,7 +142,7 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
             <div>
               <h3 className="text-lg font-bold text-slate-900">Thank you, {name.split(' ')[0]}!</h3>
               <p className="mt-2 text-sm text-slate-600">
-                Your testimonial has been received and is awaiting review. Once approved, it will appear on the website.
+                Your testimonial has been published on the website and is now visible to visitors.
               </p>
             </div>
             <Button onClick={handleClose} className="mt-2 bg-[#18114a] hover:bg-[#281e6b] text-white rounded-full px-6">

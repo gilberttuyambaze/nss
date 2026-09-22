@@ -175,7 +175,7 @@ function toPublic(t: Testimonial): PublicTestimonial {
 
 /**
  * Submit a testimonial (public).
- * Always creates with status='pending'. Client cannot set any other status.
+ * Public testimonials are published immediately once the user confirms permission.
  */
 export async function submitTestimonial(input: TestimonialSubmitInput): Promise<string> {
   const name = sanitiseText(input.name, 'Name', MAX_NAME_LEN)
@@ -193,7 +193,7 @@ export async function submitTestimonial(input: TestimonialSubmitInput): Promise<
     ? sanitiseText(input.program, 'Program', MAX_PROGRAM_LEN, false)
     : undefined
 
-  if (typeof input.permissionToPublish !== 'boolean') {
+  if (typeof input.permissionToPublish !== 'boolean' || !input.permissionToPublish) {
     throw new Error('Permission to publish is required.')
   }
 
@@ -202,9 +202,8 @@ export async function submitTestimonial(input: TestimonialSubmitInput): Promise<
     name,
     role,
     testimonial,
-    permissionToPublish: input.permissionToPublish,
-    // IMPORTANT: status is always 'pending' on public submission
-    status: 'pending',
+    permissionToPublish: true,
+    status: 'approved',
     created_at: now,
     updated_at: now,
     ...(email ? { email } : {}),

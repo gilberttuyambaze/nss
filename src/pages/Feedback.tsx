@@ -148,9 +148,9 @@ function FeedbackForm() {
       <div className="flex flex-col items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center">
         <CheckCircle2 className="h-10 w-10 text-emerald-600" />
         <div>
-          <h3 className="font-bold text-slate-900">Feedback received!</h3>
+          <h3 className="font-bold text-slate-900">Feedback published!</h3>
           <p className="mt-1.5 text-sm text-slate-600">
-            Thank you, {name.split(' ')[0]}. Your feedback has been sent to the NSS team for review.
+            Thank you, {name.split(' ')[0]}. Your feedback is now public on the NSS website.
           </p>
         </div>
         <button
@@ -254,7 +254,7 @@ export default function FeedbackPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    getPublicFeedback(20)
+    getPublicFeedback(200)
       .then(setPublicFeedback)
       .catch(() => setPublicFeedback([]))
       .finally(() => setLoading(false))
@@ -326,7 +326,7 @@ export default function FeedbackPage() {
           <div className="lg:sticky lg:top-24">
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-lg font-bold text-slate-900 mb-1">Send Feedback</h2>
-              <p className="text-sm text-slate-500 mb-6">Your submission will be reviewed by the NSS team.</p>
+              <p className="text-sm text-slate-500 mb-6">Your feedback is published immediately and visible on the website.</p>
               <FeedbackForm />
             </div>
           </div>

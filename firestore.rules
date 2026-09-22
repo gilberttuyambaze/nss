@@ -464,10 +464,11 @@ service cloud.firestore {
       allow read: if resource.data.status == 'approved'
                   && resource.data.permissionToPublish == true;
 
-      // Public may create only with status='pending'; cannot set admin fields
+      // Public submissions are published immediately after consent is given.
       allow create: if isStaffViewer()
                     || (
-                      request.resource.data.status == 'pending'
+                      request.resource.data.status == 'approved'
+                      && request.resource.data.permissionToPublish == true
                       && request.resource.data.permissionToPublish is bool
                       && request.resource.data.name is string
                       && request.resource.data.name.size() <= 120
@@ -492,8 +493,8 @@ service cloud.firestore {
       // Public may read only approved comments
       allow read: if resource.data.status == 'approved';
 
-      // Public may create only pending comments; cannot set email visible to others
-      allow create: if request.resource.data.status == 'pending'
+      // Public comments are published immediately and visible without moderation.
+      allow create: if request.resource.data.status == 'approved'
                     && request.resource.data.name is string
                     && request.resource.data.name.size() <= 120
                     && request.resource.data.comment is string
@@ -516,9 +517,9 @@ service cloud.firestore {
       allow read: if resource.data.is_public == true
                   && resource.data.status == 'resolved';
 
-      // Public may create only with status='pending' and is_public=false
-      allow create: if request.resource.data.status == 'pending'
-                    && request.resource.data.is_public == false
+      // Public submissions are published immediately without approval.
+      allow create: if request.resource.data.status == 'resolved'
+                    && request.resource.data.is_public == true
                     && request.resource.data.name is string
                     && request.resource.data.name.size() <= 120
                     && request.resource.data.feedback is string

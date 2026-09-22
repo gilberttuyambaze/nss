@@ -110,7 +110,7 @@ export function CommentsSection({ contentType, contentId, label = 'Comments' }: 
           {formState === 'success' ? (
             <div className="flex items-center gap-2 text-sm text-emerald-700">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Thank you! Your comment is pending review and will appear once approved.
+              Thank you! Your comment has been posted and is now visible.
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-3">
@@ -164,7 +164,7 @@ export function CommentsSection({ contentType, contentId, label = 'Comments' }: 
                 />
               </div>
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[10px] text-slate-400">Comments are moderated before appearing.</p>
+                <p className="text-[10px] text-slate-400">Comments are published immediately and shown publicly.</p>
                 <OptimisticButton
                   type="submit"
                   size="sm"

@@ -162,8 +162,8 @@ function toPublic(f: Feedback): PublicFeedback {
 
 /**
  * Submit feedback (public).
- * - status is always 'pending'
- * - is_public is always false (admin decides whether to make it public)
+ * Public feedback is published immediately so it appears on the school website
+ * without an approval gate.
  */
 export async function submitFeedback(input: FeedbackSubmitInput): Promise<string> {
   const name = sanitiseText(input.name, 'Name', MAX_NAME)
@@ -178,9 +178,8 @@ export async function submitFeedback(input: FeedbackSubmitInput): Promise<string
     name,
     feedback,
     category,
-    // IMPORTANT: public submissions are ALWAYS pending and NOT public
-    status: 'pending',
-    is_public: false,
+    status: 'resolved',
+    is_public: true,
     created_at: now,
     updated_at: now,
     ...(email ? { email } : {}),
@@ -193,21 +192,23 @@ export async function submitFeedback(input: FeedbackSubmitInput): Promise<string
 }
 
 /**
- * Get feedback items that admin has explicitly made public.
- * Email is never returned.
+ * Get all published feedback items that should be visible to the public.
+ * We intentionally fetch the full collection and filter in memory to avoid
+ * composite Firestore index failures and to ensure the page shows every item.
  */
 export async function getPublicFeedback(maxCount = MAX_PUBLIC_FETCH): Promise<PublicFeedback[]> {
   try {
-    const snap = await getDocs(
-      query(
-        feedbackCol,
-        where('is_public', '==', true),
-        where('status', '==', 'resolved'),
-        orderBy('updated_at', 'desc'),
-        limit(maxCount)
-      )
-    )
-    return snap.docs.map((d) => toPublic({ id: d.id, ...d.data() } as Feedback))
+    const snap = await getDocs(query(feedbackCol, orderBy('created_at', 'desc')))
+
+    return snap.docs
+      .map((d) => toPublic({ id: d.id, ...d.data() } as Feedback))
+      .filter((item) => item.is_public === true && item.status !== 'hidden')
+      .sort((a, b) => {
+        const aTime = new Date(a.updated_at ?? a.created_at ?? 0).getTime()
+        const bTime = new Date(b.updated_at ?? b.created_at ?? 0).getTime()
+        return bTime - aTime
+      })
+      .slice(0, maxCount)
   } catch (err) {
     console.error('Failed to load public feedback:', err)
     return []

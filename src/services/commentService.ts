@@ -1,12 +1,12 @@
 /**
  * NSS Comment Service
  * ===================
- * Unified moderated comment system for both testimonials and feedback.
+ * Unified public comment system for both testimonials and feedback.
  *
  * SECURITY MODEL:
- * - Public users create comments with status='pending'.
+ * - Public users create comments that are published immediately.
  * - Approved comments are readable publicly (without email).
- * - Admin can approve, hide, or delete comments.
+ * - Admin can hide or delete comments.
  * - Email is stored but NEVER returned in public responses.
  */
 
@@ -106,7 +106,7 @@ function nowIso() { return new Date().toISOString() }
 // Public API
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Submit a comment (public). Always pending. */
+/** Submit a comment (public). Comments are published immediately. */
 export async function submitComment(input: CommentSubmitInput): Promise<string> {
   if (!['testimonial', 'feedback'].includes(input.content_type)) {
     throw new Error('Invalid content type.')
@@ -124,7 +124,7 @@ export async function submitComment(input: CommentSubmitInput): Promise<string> 
     content_id: input.content_id.trim(),
     name,
     comment,
-    status: 'pending',
+    status: 'approved',
     created_at: now,
     updated_at: now,
     ...(email ? { email } : {}),
@@ -140,17 +140,12 @@ export async function getApprovedComments(
   contentId: string
 ): Promise<PublicComment[]> {
   try {
-    const snap = await getDocs(
-      query(
-        commentsCol,
-        where('content_type', '==', contentType),
-        where('content_id', '==', contentId),
-        where('status', '==', 'approved'),
-        orderBy('created_at', 'asc'),
-        limit(MAX_COMMENTS_PER_ITEM)
-      )
-    )
-    return snap.docs.map((d) => toPublicComment({ id: d.id, ...d.data() } as Comment))
+    const snap = await getDocs(query(commentsCol, orderBy('created_at', 'asc')))
+
+    return snap.docs
+      .map((d) => toPublicComment({ id: d.id, ...d.data() } as Comment))
+      .filter((item) => item.content_type === contentType && item.content_id === contentId && item.status === 'approved')
+      .slice(0, MAX_COMMENTS_PER_ITEM)
   } catch (err) {
     console.error('Failed to load comments:', err)
     return []
