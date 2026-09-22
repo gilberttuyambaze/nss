@@ -12,6 +12,8 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+
 
 # Editor directories and files
 .vscode/*
@@ -23,3 +25,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Library media — don't commit large files
+reb-library-sync/data/media/pdfs/
+reb-library-sync/data/media/covers/
+reb-library-sync/data/library.db
+reb-library-sync/.venv/
+reb-library-sync/**/__pycache__/
