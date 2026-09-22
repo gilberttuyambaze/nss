@@ -283,9 +283,6 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
               Submit Testimonial
             </OptimisticButton>
 
-            <p className="text-center text-[11px] text-slate-400">
-              All testimonials are reviewed before appearing publicly. Typically reviewed within 2–3 business days.
-            </p>
           </form>
         )}
       </div>

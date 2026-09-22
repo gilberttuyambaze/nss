@@ -577,7 +577,7 @@ export default function AnalyticsDashboard() {
               <div className="flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2">
                 <Clock className="h-4 w-4 text-amber-600 shrink-0" />
                 <p className="text-xs font-bold text-amber-800">
-                  {pendingActions} pending action{pendingActions !== 1 ? 's' : ''} need review
+                  {pendingActions} action{pendingActions !== 1 ? 's' : ''} need attention
                 </p>
               </div>
             )}
@@ -793,8 +793,8 @@ export default function AnalyticsDashboard() {
 
       {/* ── Pending action items ── */}
       <Card
-        title="Pending Review Queue"
-        description="Items waiting for admin action across all moderation queues."
+        title="Action Queue"
+        description="Live items that still need admin attention across the platform."
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
@@ -852,7 +852,7 @@ export default function AnalyticsDashboard() {
                   {item.label}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  {loading ? 'Loading…' : hasPending ? `${item.value} need review` : 'All clear'}
+                  {loading ? 'Loading…' : hasPending ? `${item.value} need attention` : 'All clear'}
                 </p>
               </a>
             )

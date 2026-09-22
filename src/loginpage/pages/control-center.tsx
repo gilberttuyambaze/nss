@@ -532,7 +532,7 @@ export default function ControlCenterPage() {
       <Card title="Institution Overview" description="Live figures now driven by the database records the control center is managing.">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[
-            { label: 'Applications', value: overview.totalApplications, note: `${overview.pendingApplications} pending review`, icon: FileText },
+            { label: 'Applications', value: overview.totalApplications, note: `${overview.pendingApplications} awaiting action`, icon: FileText },
             { label: 'Students', value: overview.totalStudents, note: 'Student access profiles currently in the live system', icon: Users },
             { label: 'Upcoming Events', value: overview.upcomingEvents, note: 'Calendar items still marked upcoming', icon: Calendar },
             { label: 'Completed Donations', value: `RWF ${overview.totalDonations.toLocaleString()}`, note: 'Total confirmed donations received', icon: DollarSign },

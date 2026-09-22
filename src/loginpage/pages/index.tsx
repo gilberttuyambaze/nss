@@ -220,14 +220,14 @@ export default function SystemIndexPage() {
       pendingAdmissions > 0
         ? {
             id: 'admissions',
-            text: `${pendingAdmissions} admissions still need review or final decision.`,
+            text: `${pendingAdmissions} admissions still need a final decision.`,
             to: '/system/applications',
           }
         : null,
       reviewContent > 0
         ? {
             id: 'content',
-            text: `${reviewContent} content items are waiting in review before publishing.`,
+            text: `${reviewContent} content items are ready for publishing.`,
             to: '/system/content',
           }
         : null,
