@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Bot, Calendar, DollarSign, Eye, EyeOff, FileText, Mail, Users } from 'lucide-react'
+import { Bot, Calendar, DollarSign, Eye, EyeOff, FileText, Mail, Users, BookOpen, Database, CheckCircle2, RefreshCw } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   createDonation,
@@ -22,6 +22,8 @@ import {
   getDonations,
   getEvents,
   getNewsletterSubscribers,
+  getRebBooks,
+  syncRebBooksToFirestore,
   updatePublicAiAssistantSettings,
   updateApplication,
   updateDonation,
@@ -94,6 +96,10 @@ export default function ControlCenterPage() {
   const [publicAiHiddenMessageDraft, setPublicAiHiddenMessageDraft] = useState('')
   const [publicAiSummaries, setPublicAiSummaries] = useState<PublicAiConversationSummary[]>([])
   const [selectedPublicAiUserKey, setSelectedPublicAiUserKey] = useState<string | null>(null)
+  const [syncingRebBooks, setSyncingRebBooks] = useState(false)
+  const [syncProgress, setSyncProgress] = useState<{ synced: number; total: number } | null>(null)
+  const [syncRebMessage, setSyncRebMessage] = useState('')
+  const [firestoreBookCount, setFirestoreBookCount] = useState<number | null>(null)
 
   const canManageApplications = accessProfile.permissions.includes('view_reports')
   const canManageEvents =
@@ -106,11 +112,12 @@ export default function ControlCenterPage() {
     accessProfile.permissions.includes('publish_news') ||
     ['SuperAdmin', 'Headmaster', 'DOS', 'DOD', 'HOD', 'ContentManager'].includes(accessProfile.role)
   const canManagePublicAssistant = ['SuperAdmin', 'Headmaster', 'HOD'].includes(accessProfile.role)
+  const canManageCurriculum = ['SuperAdmin', 'Headmaster', 'DOS', 'HOD'].includes(accessProfile.role) || accessProfile.permissions.includes('manage_academics')
 
   const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const [userData, applicationData, eventData, donationData, subscriberData, assistantSettingsData, assistantSummariesData] = await Promise.all([
+      const [userData, applicationData, eventData, donationData, subscriberData, assistantSettingsData, assistantSummariesData, booksData] = await Promise.all([
         getAccessProfiles(),
         getApplications(),
         getEvents(),
@@ -125,12 +132,14 @@ export default function ControlCenterPage() {
               updated_at: '',
             } as PublicAiAssistantSettings),
         canManagePublicAssistant ? getPublicAiConversationSummaries() : Promise.resolve([]),
+        getRebBooks().catch(() => []),
       ])
       setUsers(userData)
       setApplications(applicationData)
       setEvents(eventData)
       setDonations(donationData)
       setSubscribers(subscriberData)
+      setFirestoreBookCount(booksData.length)
       if (canManagePublicAssistant) {
         setPublicAiSettings(assistantSettingsData)
         setPublicAiHiddenMessageDraft(assistantSettingsData.hidden_message || '')
@@ -146,6 +155,25 @@ export default function ControlCenterPage() {
   useEffect(() => {
     void loadData()
   }, [loadData])
+
+  const handleSyncRebBooks = async () => {
+    setSyncingRebBooks(true)
+    setSyncRebMessage('')
+    setSyncProgress({ synced: 0, total: 479 })
+    try {
+      const result = await syncRebBooksToFirestore((synced, total) => {
+        setSyncProgress({ synced, total })
+      })
+      setFirestoreBookCount(result.total)
+      setSyncRebMessage(`Successfully synced ${result.total} curriculum books and national syllabus resources to Firebase Firestore!`)
+    } catch (error) {
+      console.error('Failed to sync REB books to Firestore:', error)
+      const detail = error instanceof Error ? error.message : 'Unknown network/permission error'
+      setSyncRebMessage(`Sync failed: ${detail}`)
+    } finally {
+      setSyncingRebBooks(false)
+    }
+  }
 
   const overview = useMemo(() => {
     const totalDonations = donations
@@ -488,7 +516,7 @@ export default function ControlCenterPage() {
                     <p className="mt-2 text-3xl font-bold text-white">{item.value}</p>
                     <p className="mt-2 text-sm text-slate-300">{item.note}</p>
                   </div>
-                  <div className="rounded-full bg-cyan-500/10 p-3 text-cyan-200">
+                  <div className="rounded-full bg-nss-blue/15 p-3 text-blue-300 border border-nss-blue/30">
                     <Icon className="h-5 w-5" />
                   </div>
                 </div>
@@ -498,7 +526,7 @@ export default function ControlCenterPage() {
         </div>
       </Card>
 
-      {savingMessage ? <p className="text-sm text-cyan-200">{savingMessage}</p> : null}
+      {savingMessage ? <p className="text-sm text-blue-300">{savingMessage}</p> : null}
 
       {canManagePublicAssistant ? (
         <Card
@@ -521,7 +549,7 @@ export default function ControlCenterPage() {
                 </Badge>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" onClick={() => void handleTogglePublicAssistant(true)}>
+                <Button className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" onClick={() => void handleTogglePublicAssistant(true)}>
                   <Eye className="h-4 w-4" />
                   Show Public AI
                 </Button>
@@ -581,7 +609,7 @@ export default function ControlCenterPage() {
                       onClick={() => setSelectedPublicAiUserKey(group.key)}
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         selectedPublicAiUser?.key === group.key
-                          ? 'border-cyan-400/50 bg-cyan-500/10'
+                          ? 'border-nss-blue bg-nss-blue/15 text-white'
                           : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
                       }`}
                     >
@@ -663,6 +691,96 @@ export default function ControlCenterPage() {
         </Card>
       ) : null}
 
+      {canManageCurriculum ? (
+        <Card
+          title="REB Curriculum & National Library Database"
+          description="Manage Rwanda Basic Education Board curriculum publications, A-Level & O-Level textbooks, teacher guides, and cloud synchronization."
+        >
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-slate-400">Total Books in Dataset</p>
+                    <p className="mt-2 text-2xl font-bold text-white">479</p>
+                    <p className="mt-2 text-xs text-slate-300">Secondary (S1–S6) & Primary</p>
+                  </div>
+                  <div className="rounded-full bg-nss-blue/15 p-3 text-blue-300 border border-nss-blue/30">
+                    <BookOpen className="h-5 w-5" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-slate-400">Moodle Courses Scanned</p>
+                    <p className="mt-2 text-2xl font-bold text-white">478 – 580</p>
+                    <p className="mt-2 text-xs text-slate-300">364 discovered publications</p>
+                  </div>
+                  <div className="rounded-full bg-emerald-500/15 p-3 text-emerald-300 border border-emerald-500/30">
+                    <Database className="h-5 w-5" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-slate-400">Direct Open Access PDFs</p>
+                    <p className="mt-2 text-2xl font-bold text-white">100%</p>
+                    <p className="mt-2 text-xs text-slate-300">Direct REB file streams</p>
+                  </div>
+                  <div className="rounded-full bg-indigo-500/15 p-3 text-indigo-300 border border-indigo-500/30">
+                    <CheckCircle2 className="h-5 w-5" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-slate-400">Firestore Cloud Status</p>
+                    <p className="mt-2 text-2xl font-bold text-white">
+                      {firestoreBookCount !== null ? `${firestoreBookCount} docs` : 'Ready'}
+                    </p>
+                    <p className="mt-2 text-xs text-slate-300">reb_books collection</p>
+                  </div>
+                  <div className="rounded-full bg-purple-500/15 p-3 text-purple-300 border border-purple-500/30">
+                    <RefreshCw className={`h-5 w-5 ${syncingRebBooks ? 'animate-spin' : ''}`} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {syncProgress ? (
+              <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-2">
+                <div className="flex items-center justify-between text-xs text-slate-300">
+                  <span>Syncing books to Firebase Firestore...</span>
+                  <span className="font-semibold text-white">
+                    {syncProgress.synced} / {syncProgress.total} ({Math.round((syncProgress.synced / syncProgress.total) * 100)}%)
+                  </span>
+                </div>
+                <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                  <div
+                    className="bg-nss-blue h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.min(100, (syncProgress.synced / syncProgress.total) * 100)}%` }}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {syncRebMessage ? (
+              <p className={`text-sm ${syncRebMessage.includes('Successfully') ? 'text-emerald-300' : 'text-rose-300'}`}>
+                {syncRebMessage}
+              </p>
+            ) : null}
+
+            
+          </div>
+        </Card>
+      ) : null}
+
       <Card title="Live Command Team" description="Current access profiles loaded from the database rather than static seed cards.">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {users.slice(0, 9).map((user) => (
@@ -732,7 +850,7 @@ export default function ControlCenterPage() {
                       className={fieldClassName}
                     />
                     <div className="flex flex-col gap-2">
-                      <Button className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" onClick={() => void handleSaveApplication(application.id)}>
+                      <Button className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" onClick={() => void handleSaveApplication(application.id)}>
                         Save
                       </Button>
                       <Button variant="outline" className="border-slate-700 bg-slate-950 text-slate-100 hover:bg-slate-800 hover:text-white" onClick={() => setEditingApplicationId(null)}>
@@ -802,7 +920,7 @@ export default function ControlCenterPage() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" onClick={() => void handleSaveEvent()}>
+                <Button className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" onClick={() => void handleSaveEvent()}>
                   {editingEventId ? 'Save event' : 'Create event'}
                 </Button>
                 {editingEventId ? (
@@ -955,7 +1073,7 @@ export default function ControlCenterPage() {
                 <Textarea value={donationDraft.message} onChange={(event) => setDonationDraft((current) => ({ ...current, message: event.target.value }))} className={fieldClassName} />
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" onClick={() => void handleSaveDonation()}>
+                <Button className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" onClick={() => void handleSaveDonation()}>
                   {editingDonationId ? 'Save donation' : 'Record donation'}
                 </Button>
                 {editingDonationId ? (
@@ -981,7 +1099,7 @@ export default function ControlCenterPage() {
                   {donation.donor_email ? <p className="mt-1 text-xs text-slate-500">{donation.donor_email}</p> : null}
                   {donation.donor_phone ? <p className="mt-1 text-xs text-slate-500">{donation.donor_phone}</p> : null}
                   {donation.message ? <p className="mt-2 text-xs text-slate-400">{donation.message}</p> : null}
-                  {donation.payment_link ? <p className="mt-2 text-xs text-cyan-200"><a className="underline" href={donation.payment_link} target="_blank" rel="noreferrer">Open payment link</a></p> : null}
+                  {donation.payment_link ? <p className="mt-2 text-xs text-blue-300"><a className="underline" href={donation.payment_link} target="_blank" rel="noreferrer">Open payment link</a></p> : null}
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Button variant="outline" className="border-slate-700 bg-slate-950 text-slate-100 hover:bg-slate-800 hover:text-white" onClick={() => {
                       setEditingDonationId(donation.id)

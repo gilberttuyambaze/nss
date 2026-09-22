@@ -8,6 +8,7 @@ import { getAccessProfiles, getApplications, getBoardMembers, getClassPosts, get
 import { analyticsInsights, chatbotMessages, controlStats, financeItems, studentTasks } from '../lib/db'
 import { Application, Donation, Event, Student } from '@/types/database'
 import { ClassPost, Classroom, ClassStudent, SystemUser } from '../types'
+import { StudyResponseContent } from '@/components/library/StudyResponseContent'
 
 const quickPrompts = [
   'Show urgent school operations today',
@@ -34,9 +35,9 @@ export default function AiHubPage() {
   const [classPosts, setClassPosts] = useState<ClassPost[]>([])
   const [contextStatus, setContextStatus] = useState<'loading' | 'live' | 'fallback'>('loading')
   const fieldClassName =
-    'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 focus-visible:ring-cyan-400/60 focus-visible:ring-offset-slate-950'
+    'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 focus-visible:ring-nss-blue focus-visible:ring-offset-slate-950'
   const outlineButtonClassName =
-    'border-slate-600 bg-slate-900/80 text-slate-100 hover:border-cyan-400/40 hover:bg-slate-800 hover:text-white'
+    'border-slate-700 bg-slate-900/80 text-slate-100 hover:border-nss-blue/50 hover:bg-slate-800 hover:text-white'
 
   useEffect(() => {
     let active = true
@@ -282,15 +283,17 @@ export default function AiHubPage() {
                   key={message.id}
                   className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm ${
                     message.speaker === 'assistant'
-                      ? 'bg-cyan-500/10 text-cyan-100'
+                      ? 'bg-nss-blue/15 text-blue-100 border border-nss-blue/20'
                       : 'ml-auto bg-white/10 text-slate-100'
                   }`}
                 >
-                  {message.message}
+                  {message.speaker === 'assistant'
+                    ? <StudyResponseContent content={message.message} />
+                    : message.message}
                 </div>
               ))}
               {working ? (
-                <div className="max-w-[90%] rounded-2xl bg-cyan-500/10 px-4 py-3 text-sm text-cyan-100">
+                <div className="max-w-[90%] rounded-2xl bg-nss-blue/15 px-4 py-3 text-sm text-blue-200 border border-nss-blue/20">
                   AI assistant is analyzing your request...
                 </div>
               ) : null}
@@ -319,7 +322,7 @@ export default function AiHubPage() {
                 className={fieldClassName}
                 disabled={!isAdmin || working}
               />
-              <Button type="submit" className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" disabled={!isAdmin || working}>
+              <Button type="submit" className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" disabled={!isAdmin || working}>
                 Send
               </Button>
             </form>
@@ -331,7 +334,7 @@ export default function AiHubPage() {
             <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="font-semibold text-white">Access Mode</p>
-                <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">
+                <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">
                   {isAdmin ? 'Admin Active' : accessProfile.role}
                 </Badge>
               </div>
@@ -368,7 +371,7 @@ export default function AiHubPage() {
               <div key={insight.id} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold text-white">{insight.title}</p>
-                  <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">{insight.confidence}</Badge>
+                  <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">{insight.confidence}</Badge>
                 </div>
                 <p className="mt-2 text-sm text-slate-300">{insight.summary}</p>
               </div>

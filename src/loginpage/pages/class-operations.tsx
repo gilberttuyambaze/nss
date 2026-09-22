@@ -89,7 +89,7 @@ const roleFocus: Record<string, string[]> = {
   DOD: ['Place or move students', 'Review discipline context before movement', 'Coordinate support-sensitive class placement'],
 }
 
-const fieldClassName = 'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500'
+const fieldClassName = 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-400'
 
 export default function ClassOperationsPage() {
   const { accessProfile, user } = useAuth()
@@ -430,7 +430,7 @@ export default function ClassOperationsPage() {
   if (loading) {
     return (
       <Card title="Class Operations" description="Loading class responsibilities, assignments, and oversight data.">
-        <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-6 text-sm text-slate-300">Loading class operations...</div>
+        <div className="rounded-3xl border border-slate-200 bg-slate-50/70 p-6 text-sm text-slate-600">Loading class operations...</div>
       </Card>
     )
   }
@@ -440,39 +440,39 @@ export default function ClassOperationsPage() {
       <Card title="Class Operations" description="Create classes, deploy teachers, place students, and keep class delivery healthy.">
         <div className="space-y-5">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-              <p className="text-sm text-slate-400">Managed Classes</p>
-              <p className="mt-2 text-3xl font-bold text-white">{data.classes.length}</p>
-              <p className="mt-2 text-sm text-slate-300">Digital class spaces under leadership visibility.</p>
+            <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+              <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">Managed Classes</p>
+              <p className="mt-2 text-3xl font-extrabold text-slate-900">{data.classes.length}</p>
+              <p className="mt-2 text-xs text-slate-600">Digital class spaces under leadership visibility.</p>
             </div>
-            <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-              <p className="text-sm text-slate-400">Teacher Assignments</p>
-              <p className="mt-2 text-3xl font-bold text-cyan-200">{data.assignments.length}</p>
-              <p className="mt-2 text-sm text-slate-300">Subject deployment across classes and terms.</p>
+            <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+              <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">Teacher Assignments</p>
+              <p className="mt-2 text-3xl font-extrabold text-blue-700">{data.assignments.length}</p>
+              <p className="mt-2 text-xs text-slate-600">Subject deployment across classes and terms.</p>
             </div>
-            <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-              <p className="text-sm text-slate-400">Student Placements</p>
-              <p className="mt-2 text-3xl font-bold text-white">{data.classStudents.length}</p>
-              <p className="mt-2 text-sm text-slate-300">Active class memberships for current learners.</p>
+            <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+              <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">Student Placements</p>
+              <p className="mt-2 text-3xl font-extrabold text-slate-900">{data.classStudents.length}</p>
+              <p className="mt-2 text-xs text-slate-600">Active class memberships for current learners.</p>
             </div>
-            <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-              <p className="text-sm text-slate-400">Open Conduct Cases</p>
-              <p className="mt-2 text-3xl font-bold text-white">{data.disciplineCases.filter((item) => item.status !== 'resolved').length}</p>
-              <p className="mt-2 text-sm text-slate-300">Support-sensitive cases to review before movement.</p>
+            <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+              <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">Open Conduct Cases</p>
+              <p className="mt-2 text-3xl font-extrabold text-slate-900">{data.disciplineCases.filter((item) => item.status !== 'resolved').length}</p>
+              <p className="mt-2 text-xs text-slate-600">Support-sensitive cases to review before movement.</p>
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
+          <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <h3 className="text-lg font-semibold text-white">Leadership Role Focus</h3>
-                <p className="mt-2 text-sm text-slate-400">The operations in this desk adapt to the responsibilities of {accessProfile.role}.</p>
+                <h3 className="text-lg font-bold text-slate-900">Leadership Role Focus</h3>
+                <p className="mt-1 text-sm text-slate-600">The operations in this desk adapt to the responsibilities of {accessProfile.role}.</p>
               </div>
-              <Badge className="w-fit bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/15">{accessProfile.role}</Badge>
+              <Badge className="w-fit bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">{accessProfile.role}</Badge>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               {roleChecklist.map((item) => (
-                <Badge key={item} className="bg-white/10 text-slate-100 hover:bg-white/10">
+                <Badge key={item} className="bg-white text-slate-700 border border-slate-200 shadow-xs hover:bg-slate-50">
                   {item}
                 </Badge>
               ))}
@@ -480,49 +480,49 @@ export default function ClassOperationsPage() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[1.05fr,0.95fr]">
-            <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
+            <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-semibold text-white">Timetable Readiness</h3>
-                  <p className="mt-2 text-sm text-slate-400">See whether class deployment already has timetable coverage before you adjust class teachers, student placement, or subject mapping.</p>
+                  <h3 className="text-lg font-bold text-slate-900">Timetable Readiness</h3>
+                  <p className="mt-1 text-sm text-slate-600">See whether class deployment already has timetable coverage before you adjust class teachers, student placement, or subject mapping.</p>
                 </div>
                 <Link
                   to="/system/timetable"
-                  className="rounded-2xl border border-cyan-500/25 bg-cyan-500/10 px-4 py-2 text-sm font-medium text-cyan-100 transition-colors hover:border-cyan-400/40"
+                  className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 shadow-xs"
                 >
                   Open Timetable Studio
                 </Link>
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                  <p className="text-sm text-slate-400">Classes Scheduled</p>
-                  <p className="mt-2 text-2xl font-bold text-white">{timetableClassCoverage}</p>
-                  <p className="mt-2 text-xs text-slate-400">Classes already carrying saved timetable entries.</p>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Classes Scheduled</p>
+                  <p className="mt-2 text-2xl font-bold text-slate-900">{timetableClassCoverage}</p>
+                  <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">Classes already carrying saved timetable entries.</p>
                 </div>
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                  <p className="text-sm text-slate-400">Teachers Scheduled</p>
-                  <p className="mt-2 text-2xl font-bold text-cyan-200">{timetableTeacherCoverage}</p>
-                  <p className="mt-2 text-xs text-slate-400">Teachers already tied to timetable periods.</p>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Teachers Scheduled</p>
+                  <p className="mt-2 text-2xl font-bold text-blue-700">{timetableTeacherCoverage}</p>
+                  <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">Teachers already tied to timetable periods.</p>
                 </div>
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                  <p className="text-sm text-slate-400">Selected Class Periods</p>
-                  <p className="mt-2 text-2xl font-bold text-white">{classTimetableEntries.length}</p>
-                  <p className="mt-2 text-xs text-slate-400">Periods currently published for the active class selection.</p>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Selected Class Periods</p>
+                  <p className="mt-2 text-2xl font-bold text-slate-900">{classTimetableEntries.length}</p>
+                  <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">Periods currently published for the active class selection.</p>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-              <h3 className="text-lg font-semibold text-white">Timetable Quick Actions</h3>
-              <p className="mt-2 text-sm text-slate-400">Jump straight into the scheduling work that supports class creation and teacher deployment.</p>
+            <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+              <h3 className="text-lg font-bold text-slate-900">Timetable Quick Actions</h3>
+              <p className="mt-1 text-sm text-slate-600">Jump straight into the scheduling work that supports class creation and teacher deployment.</p>
               <div className="mt-4 grid gap-3">
-                <Link to="/system/timetable" className="rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-100 transition-colors hover:bg-slate-800 hover:text-white">
+                <Link to="/system/timetable" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-slate-50 shadow-xs">
                   Generate or review the full school timetable
                 </Link>
-                <Link to="/system/timetable" className="rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-100 transition-colors hover:bg-slate-800 hover:text-white">
+                <Link to="/system/timetable" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-slate-50 shadow-xs">
                   Validate teacher conflicts before changing class assignments
                 </Link>
-                <Link to="/system/academics" className="rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-100 transition-colors hover:bg-slate-800 hover:text-white">
+                <Link to="/system/academics" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-slate-50 shadow-xs">
                   Check the published class timetable from the academic workspace
                 </Link>
               </div>
@@ -535,13 +535,13 @@ export default function ClassOperationsPage() {
         <Card title="Build and Assign" description="Core setup actions to keep the class system complete and operational.">
           <div className="space-y-5">
             {canCreateClass ? (
-              <form onSubmit={handleCreateClass} className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+              <form onSubmit={handleCreateClass} className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/50 p-5">
                 <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold text-white">Create Class</h3>
-                    <p className="text-sm text-slate-400">Open a new class space with a department and class leadership anchor.</p>
+                    <h3 className="text-lg font-bold text-slate-900">Create Class</h3>
+                    <p className="text-sm text-slate-600">Open a new class space with a department and class leadership anchor.</p>
                   </div>
-                  <Button type="submit" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" disabled={savingClass}>
+                  <Button type="submit" className="bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold" disabled={savingClass}>
                     {savingClass ? 'Creating...' : 'Create Class'}
                   </Button>
                 </div>
@@ -550,7 +550,7 @@ export default function ClassOperationsPage() {
                   <Input value={classDraft.department} onChange={(event) => setClassDraft((current) => ({ ...current, department: event.target.value }))} placeholder="Department" className={fieldClassName} />
                   <Select value={classDraft.head_teacher_id} onValueChange={(value) => setClassDraft((current) => ({ ...current, head_teacher_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Head teacher" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">
                       {teacherProfiles.map((teacher) => (
                         <SelectItem key={teacher.id} value={teacher.id}>{teacher.fullName} - {teacher.role}</SelectItem>
                       ))}
@@ -558,7 +558,7 @@ export default function ClassOperationsPage() {
                   </Select>
                   <Select value={classDraft.subject_id} onValueChange={(value) => setClassDraft((current) => ({ ...current, subject_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Subject taught by class teacher" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">
                       {data.subjects.map((subject) => (
                         <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
                       ))}
@@ -568,7 +568,7 @@ export default function ClassOperationsPage() {
                   <Input value={classDraft.term} onChange={(event) => setClassDraft((current) => ({ ...current, term: event.target.value }))} placeholder="Term" className={fieldClassName} />
                   <Select value={classDraft.student_leader_id} onValueChange={(value) => setClassDraft((current) => ({ ...current, student_leader_id: value === '__none__' ? '' : value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Student leader (optional)" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">
                       <SelectItem value="__none__">No student leader yet</SelectItem>
                       {studentCandidates.map((student) => (
                         <SelectItem key={student.id} value={student.id}>{student.first_name} {student.last_name}</SelectItem>
@@ -580,24 +580,24 @@ export default function ClassOperationsPage() {
             ) : null}
 
             {canAssignTeacher ? (
-              <form onSubmit={handleCreateAssignment} className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+              <form onSubmit={handleCreateAssignment} className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/50 p-5">
                 <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold text-white">Assign Teacher to Class</h3>
-                    <p className="text-sm text-slate-400">Map a teacher to a class and subject, then enable only the permissions that role should carry there.</p>
+                    <h3 className="text-lg font-bold text-slate-900">Assign Teacher to Class</h3>
+                    <p className="text-sm text-slate-600">Map a teacher to a class and subject, then enable only the permissions that role should carry there.</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {editingAssignmentId ? (
                       <Button
                         type="button"
                         variant="outline"
-                        className="border-slate-700 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white"
+                        className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold"
                         onClick={resetAssignmentEditor}
                       >
                         Cancel edit
                       </Button>
                     ) : null}
-                    <Button type="submit" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" disabled={savingAssignment}>
+                    <Button type="submit" className="bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold" disabled={savingAssignment}>
                       {savingAssignment ? (editingAssignmentId ? 'Saving...' : 'Assigning...') : editingAssignmentId ? 'Save Assignment' : 'Assign Teacher'}
                     </Button>
                   </div>
@@ -605,7 +605,7 @@ export default function ClassOperationsPage() {
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <Select value={assignmentDraft.class_id} onValueChange={(value) => setAssignmentDraft((current) => ({ ...current, class_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Class" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">
                       {data.classes.map((item) => (
                         <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
                       ))}
@@ -613,7 +613,7 @@ export default function ClassOperationsPage() {
                   </Select>
                   <Select value={assignmentDraft.teacher_user_id} onValueChange={(value) => setAssignmentDraft((current) => ({ ...current, teacher_user_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Teacher" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">
                       {teacherProfiles.map((teacher) => (
                         <SelectItem key={teacher.id} value={teacher.id}>{teacher.fullName} - {teacher.role}</SelectItem>
                       ))}
@@ -621,7 +621,7 @@ export default function ClassOperationsPage() {
                   </Select>
                   <Select value={assignmentDraft.subject_id} onValueChange={(value) => setAssignmentDraft((current) => ({ ...current, subject_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Subject" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">
                       {data.subjects.map((subject) => (
                         <SelectItem key={subject.id} value={subject.id}>{subject.name}</SelectItem>
                       ))}
@@ -629,18 +629,18 @@ export default function ClassOperationsPage() {
                   </Select>
                   <Input value={assignmentDraft.academic_year} onChange={(event) => setAssignmentDraft((current) => ({ ...current, academic_year: event.target.value }))} className={fieldClassName} placeholder="Academic year" />
                   <Input value={assignmentDraft.term} onChange={(event) => setAssignmentDraft((current) => ({ ...current, term: event.target.value }))} className={fieldClassName} placeholder="Term" />
-                  <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                    <p className="text-sm font-medium text-white">Teacher class permissions</p>
-                    <div className="mt-3 space-y-3 text-sm text-slate-300">
-                      <label className="flex items-center gap-3"><input type="checkbox" checked={assignmentDraft.is_class_teacher} onChange={(event) => setAssignmentDraft((current) => ({ ...current, is_class_teacher: event.target.checked }))} />Make this teacher the class teacher</label>
-                      <label className="flex items-center gap-3"><input type="checkbox" checked={assignmentDraft.can_invite_students} onChange={(event) => setAssignmentDraft((current) => ({ ...current, can_invite_students: event.target.checked }))} />Allow student invites</label>
-                      <label className="flex items-center gap-3"><input type="checkbox" checked={assignmentDraft.can_invite_parents} onChange={(event) => setAssignmentDraft((current) => ({ ...current, can_invite_parents: event.target.checked }))} />Allow parent invites</label>
-                      <label className="flex items-center gap-3"><input type="checkbox" checked={assignmentDraft.can_change_class} onChange={(event) => setAssignmentDraft((current) => ({ ...current, can_change_class: event.target.checked }))} />Allow class change action</label>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <p className="text-sm font-bold text-slate-900">Teacher class permissions</p>
+                    <div className="mt-3 space-y-3 text-sm text-slate-700">
+                      <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={assignmentDraft.is_class_teacher} onChange={(event) => setAssignmentDraft((current) => ({ ...current, is_class_teacher: event.target.checked }))} className="rounded text-blue-600 focus:ring-blue-500" />Make this teacher the class teacher</label>
+                      <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={assignmentDraft.can_invite_students} onChange={(event) => setAssignmentDraft((current) => ({ ...current, can_invite_students: event.target.checked }))} className="rounded text-blue-600 focus:ring-blue-500" />Allow student invites</label>
+                      <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={assignmentDraft.can_invite_parents} onChange={(event) => setAssignmentDraft((current) => ({ ...current, can_invite_parents: event.target.checked }))} className="rounded text-blue-600 focus:ring-blue-500" />Allow parent invites</label>
+                      <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" checked={assignmentDraft.can_change_class} onChange={(event) => setAssignmentDraft((current) => ({ ...current, can_change_class: event.target.checked }))} className="rounded text-blue-600 focus:ring-blue-500" />Allow class change action</label>
                     </div>
                   </div>
                 </div>
                 {editingAssignmentId ? (
-                  <p className="mt-4 text-sm text-cyan-200">
+                  <p className="mt-4 text-sm font-medium text-blue-700 bg-blue-50 p-3 rounded-xl border border-blue-200">
                     Editing an existing class assignment. Save changes here to keep subject deployment accurate without recreating the record.
                   </p>
                 ) : null}
@@ -648,20 +648,20 @@ export default function ClassOperationsPage() {
             ) : null}
 
             {canAssignStudent ? (
-              <form onSubmit={handleAssignStudent} className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+              <form onSubmit={handleAssignStudent} className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/50 p-5">
                 <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold text-white">Place or Move Student</h3>
-                    <p className="text-sm text-slate-400">Assign a learner to a class, or move them between classes while keeping leadership visibility.</p>
+                    <h3 className="text-lg font-bold text-slate-900">Place or Move Student</h3>
+                    <p className="text-sm text-slate-600">Assign a learner to a class, or move them between classes while keeping leadership visibility.</p>
                   </div>
-                  <Button type="submit" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" disabled={savingPlacement}>
+                  <Button type="submit" className="bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold" disabled={savingPlacement}>
                     {savingPlacement ? 'Saving...' : 'Save Placement'}
                   </Button>
                 </div>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <Select value={placementDraft.class_id} onValueChange={(value) => setPlacementDraft((current) => ({ ...current, class_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Class" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">
                       {data.classes.map((item) => (
                         <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
                       ))}
@@ -669,7 +669,7 @@ export default function ClassOperationsPage() {
                   </Select>
                   <Select value={placementDraft.student_id} onValueChange={(value) => setPlacementDraft((current) => ({ ...current, student_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Student" /></SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">
                       {studentCandidates.map((student) => (
                         <SelectItem key={student.id} value={student.id}>{student.first_name} {student.last_name}</SelectItem>
                       ))}
@@ -691,8 +691,8 @@ export default function ClassOperationsPage() {
                   variant={selectedClass?.id === item.id ? 'default' : 'outline'}
                   className={
                     selectedClass?.id === item.id
-                      ? 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'
-                      : 'border-slate-700 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white'
+                      ? 'bg-nss-navy text-white shadow-xs hover:bg-nss-blue font-semibold'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold'
                   }
                   onClick={() => setSelectedClassId(item.id)}
                 >
@@ -704,68 +704,68 @@ export default function ClassOperationsPage() {
             {selectedClass ? (
               <div className="space-y-5">
                 <div className="grid gap-4 md:grid-cols-3">
-                  <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                    <p className="text-sm text-slate-400">Students</p>
-                    <p className="mt-2 text-2xl font-bold text-white">{classStudents.length}</p>
-                    <p className="mt-2 text-sm text-slate-300">{selectedClass.department} class roster</p>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Students</p>
+                    <p className="mt-2 text-2xl font-bold text-slate-900">{classStudents.length}</p>
+                    <p className="mt-1 text-xs text-slate-500">{selectedClass.department} class roster</p>
                   </div>
-                  <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                    <p className="text-sm text-slate-400">Subject Coverage</p>
-                    <p className="mt-2 text-2xl font-bold text-cyan-200">{subjectCoverage}</p>
-                    <p className="mt-2 text-sm text-slate-300">Distinct subjects assigned to this class</p>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Subject Coverage</p>
+                    <p className="mt-2 text-2xl font-bold text-blue-700">{subjectCoverage}</p>
+                    <p className="mt-1 text-xs text-slate-500">Distinct subjects assigned</p>
                   </div>
-                  <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                    <p className="text-sm text-slate-400">Resource Flow</p>
-                    <p className="mt-2 text-2xl font-bold text-white">{classResources.length}</p>
-                    <p className="mt-2 text-sm text-slate-300">Assignments, notes, packages, and materials</p>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Resource Flow</p>
+                    <p className="mt-2 text-2xl font-bold text-slate-900">{classResources.length}</p>
+                    <p className="mt-1 text-xs text-slate-500">Assignments and materials</p>
                   </div>
                 </div>
 
-                <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm text-slate-400">Class Teacher</p>
-                      <p className="mt-2 text-xl font-semibold text-white">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Class Teacher</p>
+                      <p className="mt-2 text-xl font-bold text-slate-900">
                         {teacherProfiles.find((teacher) => teacher.id === selectedClass.head_teacher_id)?.fullName || 'Not assigned yet'}
                       </p>
                     </div>
-                    <Badge className="bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/15">
+                    <Badge className="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">
                       {
                         classAssignments.find((assignment) => assignment.teacher_user_id === selectedClass.head_teacher_id)?.subject_name ||
                         'Must teach in this class'
                       }
                     </Badge>
                   </div>
-                  <p className="mt-3 text-sm text-slate-300">
+                  <p className="mt-3 text-xs leading-relaxed text-slate-600">
                     The class teacher is always tied to a real teaching assignment in this class. Promote a teacher through the assignment form only when they teach a subject here.
                   </p>
                 </div>
 
                 <div className="grid gap-5 xl:grid-cols-[1.1fr,0.9fr]">
                   <div className="space-y-5">
-                    <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                      <h3 className="text-lg font-semibold text-white">Teacher and Subject Deployment</h3>
+                    <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <h3 className="text-lg font-bold text-slate-900">Teacher and Subject Deployment</h3>
                       <div className="mt-4 space-y-3">
-                        {classAssignments.length === 0 ? <p className="text-sm text-slate-400">No teacher assignments are attached to this class yet.</p> : null}
+                        {classAssignments.length === 0 ? <p className="text-sm text-slate-500">No teacher assignments are attached to this class yet.</p> : null}
                         {classAssignments.map((assignment) => (
-                          <div key={assignment.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                          <div key={assignment.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
-                                <p className="font-medium text-white">{assignment.subject_name}</p>
-                                <p className="mt-1 text-sm text-slate-400">{assignment.teacher_name}</p>
+                                <p className="font-bold text-slate-900">{assignment.subject_name}</p>
+                                <p className="mt-0.5 text-xs text-slate-600">{assignment.teacher_name}</p>
                               </div>
-                              <div className="flex flex-wrap gap-2">
-                                {assignment.can_invite_students ? <Badge className="bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/15">Student invite</Badge> : null}
-                                {assignment.can_invite_parents ? <Badge className="bg-sky-500/15 text-sky-200 hover:bg-sky-500/15">Parent invite</Badge> : null}
-                                {assignment.can_change_class ? <Badge className="bg-amber-500/15 text-amber-200 hover:bg-amber-500/15">Class change</Badge> : null}
+                              <div className="flex flex-wrap gap-1.5">
+                                {assignment.can_invite_students ? <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">Student invite</Badge> : null}
+                                {assignment.can_invite_parents ? <Badge className="bg-sky-50 text-sky-700 border border-sky-200 text-[10px]">Parent invite</Badge> : null}
+                                {assignment.can_change_class ? <Badge className="bg-amber-50 text-amber-700 border border-amber-200 text-[10px]">Class change</Badge> : null}
                               </div>
                             </div>
                             {canAssignTeacher ? (
-                              <div className="mt-4 flex flex-wrap gap-2">
+                              <div className="mt-3 flex flex-wrap gap-2">
                                 <Button
                                   type="button"
                                   variant="outline"
-                                  className="border-slate-700 bg-slate-950 text-slate-100 hover:bg-slate-800 hover:text-white"
+                                  className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-xs"
                                   onClick={() => handleEditAssignment(assignment)}
                                 >
                                   Edit assignment
@@ -773,7 +773,7 @@ export default function ClassOperationsPage() {
                                 <Button
                                   type="button"
                                   variant="outline"
-                                  className="border-rose-500/40 bg-rose-500/10 text-rose-100 hover:bg-rose-500/20 hover:text-white"
+                                  className="border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold"
                                   onClick={() => void handleDeleteAssignment(assignment)}
                                   disabled={savingAssignment}
                                 >
@@ -786,83 +786,83 @@ export default function ClassOperationsPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                      <h3 className="text-lg font-semibold text-white">Student Movement and Support Watch</h3>
+                    <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <h3 className="text-lg font-bold text-slate-900">Student Movement and Support Watch</h3>
                       <div className="mt-4 space-y-3">
                         {classStudents.map((student) => {
                           const studentCases = classDiscipline.filter((item) => item.student_id === student.id)
                           return (
-                            <div key={student.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                            <div key={student.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                  <p className="font-medium text-white">{student.first_name} {student.last_name}</p>
-                                  <p className="mt-1 text-sm text-slate-400">{student.email || student.phone || 'No direct contact saved'}</p>
+                                  <p className="font-bold text-slate-900">{student.first_name} {student.last_name}</p>
+                                  <p className="mt-0.5 text-xs text-slate-500">{student.email || student.phone || 'No direct contact saved'}</p>
                                 </div>
-                                <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">
+                                <Badge className="bg-white text-slate-700 border border-slate-200 shadow-xs text-xs">
                                   {studentCases.length} discipline note{studentCases.length === 1 ? '' : 's'}
                                 </Badge>
                               </div>
                             </div>
                           )
                         })}
-                        {classStudents.length === 0 ? <p className="text-sm text-slate-400">No students have been placed into this class yet.</p> : null}
+                        {classStudents.length === 0 ? <p className="text-sm text-slate-500">No students have been placed into this class yet.</p> : null}
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-5">
-                    <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                      <h3 className="text-lg font-semibold text-white">What This Class Still Needs</h3>
-                      <div className="mt-4 space-y-3 text-sm text-slate-300">
-                        <p>{classAssignments.length === 0 ? 'Teacher assignment still missing.' : 'Teacher deployment is in place.'}</p>
-                        <p>{classStudents.length === 0 ? 'Student roster still missing.' : 'Student roster is active.'}</p>
-                        <p>{classResources.length === 0 ? 'Learning resources have not started flowing yet.' : 'Learning materials are already being published.'}</p>
-                        <p>{availableStudentLeaders.length === 0 ? 'Student leadership is not yet visible in this class roster.' : 'Student leadership can be assigned from the current roster.'}</p>
+                    <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <h3 className="text-lg font-bold text-slate-900">What This Class Still Needs</h3>
+                      <div className="mt-4 space-y-2.5 text-xs text-slate-600">
+                        <p>{classAssignments.length === 0 ? '• Teacher assignment still missing.' : '✓ Teacher deployment is in place.'}</p>
+                        <p>{classStudents.length === 0 ? '• Student roster still missing.' : '✓ Student roster is active.'}</p>
+                        <p>{classResources.length === 0 ? '• Learning resources have not started flowing yet.' : '✓ Learning materials are already being published.'}</p>
+                        <p>{availableStudentLeaders.length === 0 ? '• Student leadership is not yet visible in this class roster.' : '✓ Student leadership can be assigned from the current roster.'}</p>
                       </div>
                     </div>
 
-                    <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                      <h3 className="text-lg font-semibold text-white">Leadership Actions</h3>
-                      <div className="mt-4 grid gap-3">
-                        <Button asChild className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"><Link to="/system/academics">Open Class Workspace</Link></Button>
-                        <Button asChild variant="outline" className="border-slate-700 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white"><Link to="/system/discipline">Open Discipline Desk</Link></Button>
-                        <Button asChild variant="outline" className="border-slate-700 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white"><Link to="/system/users">Open User Directory</Link></Button>
+                    <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <h3 className="text-lg font-bold text-slate-900">Leadership Actions</h3>
+                      <div className="mt-4 grid gap-2.5">
+                        <Button asChild className="bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold text-xs"><Link to="/system/academics">Open Class Workspace</Link></Button>
+                        <Button asChild variant="outline" className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs"><Link to="/system/discipline">Open Discipline Desk</Link></Button>
+                        <Button asChild variant="outline" className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs"><Link to="/system/users">Open User Directory</Link></Button>
                       </div>
                     </div>
 
-                    <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                      <h3 className="text-lg font-semibold text-white">Student Movement History</h3>
-                      <p className="mt-2 text-sm text-slate-400">
+                    <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <h3 className="text-lg font-bold text-slate-900">Student Movement History</h3>
+                      <p className="mt-1 text-xs text-slate-500">
                         Auditable movement records for learners assigned into or moved through this class.
                       </p>
                       <div className="mt-4 space-y-3">
-                        {movementHistory.length === 0 ? <p className="text-sm text-slate-400">No student movement has been logged for this class yet.</p> : null}
+                        {movementHistory.length === 0 ? <p className="text-xs text-slate-500">No student movement has been logged for this class yet.</p> : null}
                         {movementHistory.map((item) => (
-                          <div key={item.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                          <div key={item.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <p className="font-medium text-white">{item.actor_name}</p>
-                              <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">
+                              <p className="font-bold text-xs text-slate-900">{item.actor_name}</p>
+                              <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px]">
                                 {item.action === 'student_class_change' ? 'Moved' : 'Placed'}
                               </Badge>
                             </div>
-                            <p className="mt-2 text-sm text-slate-300">{item.summary}</p>
-                            <p className="mt-2 text-xs text-slate-500">{new Date(item.created_at).toLocaleString()}</p>
+                            <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{item.summary}</p>
+                            <p className="mt-1 text-[11px] text-slate-400 font-mono">{new Date(item.created_at).toLocaleString()}</p>
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-                      <h3 className="text-lg font-semibold text-white">Recent Class Actions</h3>
+                    <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                      <h3 className="text-lg font-bold text-slate-900">Recent Class Actions</h3>
                       <div className="mt-4 space-y-3">
-                        {recentActivity.length === 0 ? <p className="text-sm text-slate-400">No recent logged actions for this class yet.</p> : null}
+                        {recentActivity.length === 0 ? <p className="text-xs text-slate-500">No recent logged actions for this class yet.</p> : null}
                         {recentActivity.map((item) => (
-                          <div key={item.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+                          <div key={item.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <p className="font-medium text-white">{item.actor_name}</p>
-                              <p className="text-xs text-slate-500">{new Date(item.created_at).toLocaleString()}</p>
+                              <p className="font-bold text-xs text-slate-900">{item.actor_name}</p>
+                              <p className="text-[11px] text-slate-400 font-mono">{new Date(item.created_at).toLocaleString()}</p>
                             </div>
-                            <p className="mt-2 text-sm text-slate-300">{item.summary}</p>
+                            <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{item.summary}</p>
                           </div>
                         ))}
                       </div>
@@ -871,7 +871,7 @@ export default function ClassOperationsPage() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-3xl border border-dashed border-slate-700 bg-slate-950/50 p-6 text-sm text-slate-400">
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-sm text-slate-500">
                 No classes are available yet. Use the create class form to open the first class space.
               </div>
             )}

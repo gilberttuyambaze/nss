@@ -20,6 +20,9 @@ import {
 import { ClassPost, Classroom, ClassStudent, Invite, SystemUser } from '../types'
 import { rolePermissions } from './rbac'
 import { invites, systemUsers } from './db'
+import { removeUndefined } from '@/services/firestoreService'
+import rebBooksData from '@/data/rebBooks.json'
+import rebTaxonomyData from '@/data/rebTaxonomy.json'
 
 const seededStudents: Student[] = [
   {
@@ -553,50 +556,84 @@ export async function seedFirestoreData(currentUser: User | null) {
   const batch = writeBatch(db)
 
   systemUsers.forEach((user) => {
-    batch.set(doc(db, 'access_profiles', user.id), toAccessProfileDoc(user), { merge: true })
+    batch.set(doc(db, 'access_profiles', user.id), removeUndefined(toAccessProfileDoc(user)), { merge: true })
   })
 
   if (currentUser) {
     const matchingSeedUser = systemUsers.find((item) => item.email.toLowerCase() === (currentUser.email || '').toLowerCase())
     batch.set(
       doc(db, 'access_profiles', currentUser.uid),
-      matchingSeedUser
-        ? toAccessProfileDoc(matchingSeedUser)
-        : {
-            email: currentUser.email,
-            displayName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Signed In User',
-            fullName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Signed In User',
-            role: 'SuperAdmin',
-            permissions: rolePermissions.SuperAdmin,
-            status: 'active',
-            department: 'Digital Operations',
-            isGhost: true,
-            isProtected: true,
-          },
+      removeUndefined(
+        matchingSeedUser
+          ? toAccessProfileDoc(matchingSeedUser)
+          : {
+              email: currentUser.email,
+              displayName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Signed In User',
+              fullName: currentUser.displayName || currentUser.email?.split('@')[0] || 'Signed In User',
+              role: 'SuperAdmin',
+              permissions: rolePermissions.SuperAdmin,
+              status: 'active',
+              department: 'Digital Operations',
+              isGhost: true,
+              isProtected: true,
+            }
+      ),
       { merge: true }
     )
   }
 
-  seededStudents.forEach((student) => batch.set(doc(db, 'students', student.id), student, { merge: true }))
-  seededApplications.forEach((application) => batch.set(doc(db, 'applications', application.id), application, { merge: true }))
-  seededEvents.forEach((event) => batch.set(doc(db, 'events', event.id), event, { merge: true }))
-  seededDonations.forEach((donation) => batch.set(doc(db, 'donations', donation.id), donation, { merge: true }))
-  seededBoardMembers.forEach((member) => batch.set(doc(db, 'board_members', member.id), member, { merge: true }))
-  seededInvites.forEach((invite) => batch.set(doc(db, 'invites', invite.id), invite, { merge: true }))
-  seededClasses.forEach((classroom) => batch.set(doc(db, 'classes', classroom.id), classroom, { merge: true }))
-  seededClassStudents.forEach((classStudent) => batch.set(doc(db, 'class_students', classStudent.id), classStudent, { merge: true }))
-  seededClassPosts.forEach((classPost) => batch.set(doc(db, 'class_posts', classPost.id), classPost, { merge: true }))
-  seededSubjects.forEach((subject) => batch.set(doc(db, 'subjects', subject.id), subject, { merge: true }))
-  seededTeacherAssignments.forEach((assignment) => batch.set(doc(db, 'class_teacher_assignments', assignment.id), assignment, { merge: true }))
-  seededLearningResources.forEach((resource) => batch.set(doc(db, 'learning_resources', resource.id), resource, { merge: true }))
-  seededStudentMarks.forEach((mark) => batch.set(doc(db, 'student_marks', mark.id), mark, { merge: true }))
-  seededMarkComments.forEach((comment) => batch.set(doc(db, 'mark_comments', comment.id), comment, { merge: true }))
-  seededChatThreads.forEach((thread) => batch.set(doc(db, 'chat_threads', thread.id), thread, { merge: true }))
-  seededChatMessages.forEach((message) => batch.set(doc(db, 'chat_messages', message.id), message, { merge: true }))
-  seededDisciplineCases.forEach((caseItem) => batch.set(doc(db, 'discipline_cases', caseItem.id), caseItem, { merge: true }))
-  seededActivityLogs.forEach((log) => batch.set(doc(db, 'activity_logs', log.id), log, { merge: true }))
+  seededStudents.forEach((student) => batch.set(doc(db, 'students', student.id), removeUndefined(student), { merge: true }))
+  seededApplications.forEach((application) => batch.set(doc(db, 'applications', application.id), removeUndefined(application), { merge: true }))
+  seededEvents.forEach((event) => batch.set(doc(db, 'events', event.id), removeUndefined(event), { merge: true }))
+  seededDonations.forEach((donation) => batch.set(doc(db, 'donations', donation.id), removeUndefined(donation), { merge: true }))
+  seededBoardMembers.forEach((member) => batch.set(doc(db, 'board_members', member.id), removeUndefined(member), { merge: true }))
+  seededInvites.forEach((invite) =>
+    batch.set(
+      doc(db, 'invites', invite.id),
+      removeUndefined({
+        ...invite,
+        invitedByUid: currentUser?.uid || invite.invitedByUid || 'bootstrap-admin',
+      }),
+      { merge: true }
+    )
+  )
+  seededClasses.forEach((classroom) => batch.set(doc(db, 'classes', classroom.id), removeUndefined(classroom), { merge: true }))
+  seededClassStudents.forEach((classStudent) => batch.set(doc(db, 'class_students', classStudent.id), removeUndefined(classStudent), { merge: true }))
+  seededClassPosts.forEach((classPost) => batch.set(doc(db, 'class_posts', classPost.id), removeUndefined(classPost), { merge: true }))
+  seededSubjects.forEach((subject) => batch.set(doc(db, 'subjects', subject.id), removeUndefined(subject), { merge: true }))
+  seededTeacherAssignments.forEach((assignment) => batch.set(doc(db, 'class_teacher_assignments', assignment.id), removeUndefined(assignment), { merge: true }))
+  seededLearningResources.forEach((resource) => batch.set(doc(db, 'learning_resources', resource.id), removeUndefined(resource), { merge: true }))
+  seededStudentMarks.forEach((mark) => batch.set(doc(db, 'student_marks', mark.id), removeUndefined(mark), { merge: true }))
+  seededMarkComments.forEach((comment) => batch.set(doc(db, 'mark_comments', comment.id), removeUndefined(comment), { merge: true }))
+  seededChatThreads.forEach((thread) => batch.set(doc(db, 'chat_threads', thread.id), removeUndefined(thread), { merge: true }))
+  seededChatMessages.forEach((message) => batch.set(doc(db, 'chat_messages', message.id), removeUndefined(message), { merge: true }))
+  seededDisciplineCases.forEach((caseItem) => batch.set(doc(db, 'discipline_cases', caseItem.id), removeUndefined(caseItem), { merge: true }))
+  seededActivityLogs.forEach((log) => batch.set(doc(db, 'activity_logs', log.id), removeUndefined(log), { merge: true }))
 
   await batch.commit()
+
+  // Seed REB Curriculum Library Books & Taxonomy in batches of 200 (Firestore max 500)
+  const BOOK_BATCH_SIZE = 200
+  for (let i = 0; i < rebBooksData.length; i += BOOK_BATCH_SIZE) {
+    const bookBatch = writeBatch(db)
+    const chunk = rebBooksData.slice(i, i + BOOK_BATCH_SIZE)
+    chunk.forEach((book) => {
+      bookBatch.set(doc(db, 'reb_books', book.id), removeUndefined({
+        ...book,
+        is_active: true,
+        updatedAt: new Date().toISOString(),
+      }), { merge: true })
+    })
+    await bookBatch.commit()
+  }
+
+  // Seed Taxonomy metadata
+  const metaBatch = writeBatch(db)
+  metaBatch.set(doc(db, 'reb_metadata', 'taxonomy'), removeUndefined({
+    ...rebTaxonomyData,
+    last_synced_at: new Date().toISOString(),
+  }), { merge: true })
+  await metaBatch.commit()
 
   return {
     accessProfiles: systemUsers.length + (currentUser ? 1 : 0),
@@ -618,6 +655,7 @@ export async function seedFirestoreData(currentUser: User | null) {
     chatMessages: seededChatMessages.length,
     disciplineCases: seededDisciplineCases.length,
     activityLogs: seededActivityLogs.length,
+    rebBooks: rebBooksData.length,
   }
 }
 

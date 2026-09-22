@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, setDoc, updateDoc, where } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase'
 import {
   ActivityLog,
@@ -25,7 +25,22 @@ import {
   TimetableDraft,
   TimetableEntry,
   TimetableSubjectRequirement,
+  LibraryBookItem,
+  LibraryReaderProfile,
+  LibraryVerificationOtp,
 } from '../types/database'
+import {
+  CampusCategory,
+  CampusFacility,
+  CampusLocale,
+  CampusRecord,
+  CampusTranslations,
+  ResolvedCampusFacility,
+  ResolvedCampusRecord,
+  StoredCampusFacility,
+  StoredCampusRecord,
+} from '../types/campus'
+import { parseStoredPolygon, serializePolygon, validatePolygon, withTranslationFallback } from '../lib/campusGeometry'
 import { ClassPost, Classroom, ClassStudent, Invite, ParentRelationshipType, Role, SystemUser } from '../loginpage/types'
 import { rolePermissions } from '../loginpage/lib/rbac'
 
@@ -44,8 +59,24 @@ const withId = <T extends Record<string, unknown>>(id: string, data: T | undefin
   ...(data ?? {}),
 }) as T & { id: string }
 
-const removeUndefined = <T extends Record<string, unknown>>(value: T): T =>
-  Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T
+export const removeUndefined = <T>(value: T): T => {
+  if (value === null || value === undefined) {
+    return value
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => removeUndefined(item)) as unknown as T
+  }
+  if (typeof value === 'object' && !(value instanceof Date)) {
+    const cleaned: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        cleaned[k] = removeUndefined(v)
+      }
+    }
+    return cleaned as T
+  }
+  return value
+}
 
 const sortByString = <T>(items: T[], accessor: (item: T) => string) =>
   [...items].sort((left, right) => accessor(left).localeCompare(accessor(right)))
@@ -88,10 +119,297 @@ const timetableSubjectRequirementsCollection = collection(db, 'timetable_subject
 const teacherTimetableSettingsCollection = collection(db, 'teacher_timetable_settings')
 const timetableEntriesCollection = collection(db, 'timetable_entries')
 const timetableDraftsCollection = collection(db, 'timetable_drafts')
+const rebBooksCollection = collection(db, 'reb_books')
+const campusesCollection = collection(db, 'campuses')
+const campusFacilitiesCollection = collection(db, 'campus_facilities')
 const newsletterSourceLabels = {
   footer: 'Homepage Footer',
   events: 'Events Page',
 } as const
+
+const campusReadCache = new Map<string, { value: unknown; expiresAt: number }>()
+const CAMPUS_CACHE_MS = 60_000
+const CAMPUS_CATEGORIES: CampusCategory[] = ['classrooms', 'science', 'resource', 'admin', 'sports', 'boarding_dining']
+const CAMPUS_LOCALES: CampusLocale[] = ['en', 'fr', 'rw']
+
+const getCachedCampusValue = <T>(key: string) => {
+  const entry = campusReadCache.get(key)
+  return entry && entry.expiresAt > Date.now() ? entry.value as T : undefined
+}
+
+const cacheCampusValue = <T>(key: string, value: T) => {
+  campusReadCache.set(key, { value, expiresAt: Date.now() + CAMPUS_CACHE_MS })
+  return value
+}
+
+const clearCampusCache = () => campusReadCache.clear()
+
+export const normaliseCampusLocale = (locale?: string): CampusLocale =>
+  CAMPUS_LOCALES.includes(locale as CampusLocale) ? locale as CampusLocale : 'en'
+
+const stripUnsafeText = (value: unknown, label: string, maxLength: number) => {
+  if (typeof value !== 'string') throw new Error(`${label} must be text.`)
+  const withoutControlCharacters = Array.from(value)
+    .map((character) => {
+      const code = character.charCodeAt(0)
+      return code < 32 || code === 127 ? ' ' : character
+    })
+    .join('')
+  const cleaned = withoutControlCharacters.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()
+  if (!cleaned) throw new Error(`${label} is required.`)
+  if (cleaned.length > maxLength) throw new Error(`${label} is too long.`)
+  return cleaned
+}
+
+const safeHref = (value: unknown, label: string, allowInternal = true) => {
+  if (typeof value !== 'string') throw new Error(`${label} must be a URL.`)
+  const href = value.trim()
+  if (allowInternal && /^\/(?!\/)/.test(href)) return href
+  try {
+    const url = new URL(href)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Unsupported protocol')
+    return url.toString()
+  } catch {
+    throw new Error(`${label} must use an http(s) URL${allowInternal ? ' or a site-relative path' : ''}.`)
+  }
+}
+
+const sanitizeTranslations = (value: unknown): CampusTranslations => {
+  if (!value || typeof value !== 'object') throw new Error('Translations are required.')
+  const result: CampusTranslations = {}
+  for (const locale of CAMPUS_LOCALES) {
+    const translation = (value as CampusTranslations)[locale]
+    if (!translation) continue
+    result[locale] = {
+      name: stripUnsafeText(translation.name, `${locale.toUpperCase()} facility name`, 120),
+      description: stripUnsafeText(translation.description, `${locale.toUpperCase()} facility description`, 1_200),
+    }
+  }
+  if (!result.en) throw new Error('An English facility name and description are required.')
+  return result
+}
+
+const sanitizeNameTranslations = (value: unknown) => {
+  if (!value || typeof value !== 'object') throw new Error('Campus names are required.')
+  const result: Partial<Record<CampusLocale, string>> = {}
+  for (const locale of CAMPUS_LOCALES) {
+    const name = (value as Partial<Record<CampusLocale, string>>)[locale]
+    if (name) result[locale] = stripUnsafeText(name, `${locale.toUpperCase()} campus name`, 120)
+  }
+  if (!result.en) throw new Error('An English campus name is required.')
+  return result
+}
+
+const sanitizeSlug = (value: unknown) => {
+  const slug = stripUnsafeText(value, 'Facility slug', 96).toLowerCase()
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('Facility slug may only contain lowercase letters, numbers, and hyphens.')
+  return slug
+}
+
+type CampusFacilityInput = Partial<Omit<CampusFacility, 'id' | 'updatedAt'>> & {
+  cta?: CampusFacility['cta'] | null
+}
+
+const sanitizeFacility = (input: CampusFacilityInput, id: string, current?: CampusFacility): CampusFacility => {
+  const geometry = input.geometry ?? current?.geometry
+  const geometryValidation = validatePolygon(geometry)
+  if (!geometryValidation.valid) throw new Error(geometryValidation.error)
+  const category = input.category ?? current?.category
+  if (!category || !CAMPUS_CATEGORIES.includes(category)) throw new Error('Facility category is invalid.')
+
+  const photos = input.photos ?? current?.photos ?? []
+  if (!Array.isArray(photos) || photos.length > 12) throw new Error('A facility may have up to 12 photos.')
+  const facts = input.facts ?? current?.facts ?? []
+  if (!Array.isArray(facts) || facts.length > 12) throw new Error('A facility may have up to 12 facts.')
+
+  const cta = input.cta === null ? undefined : input.cta ?? current?.cta
+  return {
+    id,
+    slug: sanitizeSlug(input.slug ?? current?.slug),
+    sortOrder: Number.isInteger(input.sortOrder) && input.sortOrder >= 0 ? input.sortOrder : current?.sortOrder ?? 0,
+    published: typeof input.published === 'boolean' ? input.published : current?.published ?? false,
+    needsReview: typeof input.needsReview === 'boolean' ? input.needsReview : current?.needsReview ?? true,
+    translations: sanitizeTranslations({ ...current?.translations, ...input.translations }),
+    category,
+    iconKey: stripUnsafeText(input.iconKey ?? current?.iconKey, 'Icon key', 80),
+    geometry: geometry as CampusFacility['geometry'],
+    photos: photos.map((photo) => ({
+      url: safeHref(photo.url, 'Photo URL'),
+      alt: stripUnsafeText(photo.alt, 'Photo alt text', 240),
+      ...(photo.caption ? { caption: stripUnsafeText(photo.caption, 'Photo caption', 320) } : {}),
+    })),
+    facts: facts.map((fact) => ({
+      label: stripUnsafeText(fact.label, 'Fact label', 80),
+      value: stripUnsafeText(fact.value, 'Fact value', 240),
+    })),
+    ...(cta ? { cta: { label: sanitizeNameTranslations(cta.label), href: safeHref(cta.href, 'CTA URL') } } : {}),
+    updatedAt: nowIso(),
+    ...(input.updatedBy ? { updatedBy: stripUnsafeText(input.updatedBy, 'Updated by', 120) } : {}),
+  }
+}
+
+const resolveCampus = (campus: CampusRecord, locale: CampusLocale): ResolvedCampusRecord => ({
+  ...campus,
+  name: withTranslationFallback(campus.name, locale) ?? campus.id,
+})
+
+const resolveFacility = (facility: CampusFacility, locale: CampusLocale): ResolvedCampusFacility => {
+  const translation = withTranslationFallback(facility.translations, locale)
+  if (!translation) throw new Error(`Facility ${facility.id} has no usable translation.`)
+  const ctaLabel = facility.cta ? withTranslationFallback(facility.cta.label, locale) : undefined
+  return {
+    ...facility,
+    name: translation.name,
+    description: translation.description,
+    ...(facility.cta && ctaLabel ? { cta: { href: facility.cta.href, label: ctaLabel } } : {}),
+  }
+}
+
+const toStoredCampus = (campus: CampusRecord): StoredCampusRecord => {
+  const { boundary, ...record } = campus
+  return { ...record, boundaryJson: serializePolygon(boundary) }
+}
+
+const fromStoredCampus = (record: StoredCampusRecord): CampusRecord => {
+  const { boundaryJson, ...campus } = record
+  return { ...campus, boundary: parseStoredPolygon(boundaryJson) }
+}
+
+const toStoredFacility = (facility: CampusFacility): StoredCampusFacility => {
+  const { geometry, ...record } = facility
+  return { ...record, geometryJson: serializePolygon(geometry) }
+}
+
+const fromStoredFacility = (record: StoredCampusFacility): CampusFacility => {
+  const { geometryJson, ...facility } = record
+  return { ...facility, geometry: parseStoredPolygon(geometryJson) }
+}
+
+/** Public, language-resolved campus record. Firestore rules allow only published records. */
+export const getCampus = async (locale: CampusLocale = 'en'): Promise<ResolvedCampusRecord | null> => {
+  const resolvedLocale = normaliseCampusLocale(locale)
+  const cacheKey = `campus:${resolvedLocale}`
+  const cached = getCachedCampusValue<ResolvedCampusRecord | null>(cacheKey)
+  if (cached !== undefined) return cached
+
+  try {
+    const snapshot = await getDoc(doc(campusesCollection, 'nyagatare-secondary-school'))
+    if (!snapshot.exists()) return cacheCampusValue(cacheKey, null)
+    const campus = fromStoredCampus(withId(snapshot.id, snapshot.data()) as StoredCampusRecord)
+    return cacheCampusValue(cacheKey, resolveCampus(campus, resolvedLocale))
+  } catch (error) {
+    console.error('Error fetching campus record:', error)
+    return null
+  }
+}
+
+/** Public, published-only facilities with EN → requested-language fallback. */
+export const getCampusFacilities = async (locale: CampusLocale = 'en'): Promise<ResolvedCampusFacility[]> => {
+  const resolvedLocale = normaliseCampusLocale(locale)
+  const cacheKey = `campus-facilities:${resolvedLocale}`
+  const cached = getCachedCampusValue<ResolvedCampusFacility[]>(cacheKey)
+  if (cached) return cached
+
+  try {
+    const snapshot = await getDocs(query(campusFacilitiesCollection, where('published', '==', true), orderBy('sortOrder', 'asc')))
+    const facilities = snapshot.docs
+      .map((entry) => resolveFacility(fromStoredFacility(withId(entry.id, entry.data()) as StoredCampusFacility), resolvedLocale))
+    return cacheCampusValue(cacheKey, facilities)
+  } catch (error) {
+    console.error('Error fetching published campus facilities:', error)
+    return []
+  }
+}
+
+/** Admin editor read. Firestore rules enforce the current user's role. */
+export const getAllCampusFacilities = async (): Promise<CampusFacility[]> => {
+  const snapshot = await getDocs(query(campusFacilitiesCollection, orderBy('sortOrder', 'asc')))
+  return snapshot.docs.map((entry) => fromStoredFacility(withId(entry.id, entry.data()) as StoredCampusFacility))
+}
+
+export const createCampusFacility = async (input: CampusFacilityInput): Promise<CampusFacility> => {
+  const reference = doc(campusFacilitiesCollection)
+  const facility = sanitizeFacility(input, reference.id)
+  const matchingSlug = await getDocs(query(campusFacilitiesCollection, where('slug', '==', facility.slug)))
+  if (!matchingSlug.empty) throw new Error('A campus facility already uses this slug.')
+  await setDoc(reference, toStoredFacility(facility))
+  clearCampusCache()
+  return facility
+}
+
+export const updateCampusFacility = async (id: string, input: CampusFacilityInput): Promise<CampusFacility> => {
+  const reference = doc(campusFacilitiesCollection, id)
+  const snapshot = await getDoc(reference)
+  if (!snapshot.exists()) throw new Error('Campus facility was not found.')
+  const current = fromStoredFacility(withId(snapshot.id, snapshot.data()) as StoredCampusFacility)
+  const facility = sanitizeFacility(input, id, current)
+  if (facility.slug !== current.slug) {
+    const matchingSlug = await getDocs(query(campusFacilitiesCollection, where('slug', '==', facility.slug)))
+    if (matchingSlug.docs.some((entry) => entry.id !== id)) throw new Error('A campus facility already uses this slug.')
+  }
+  await setDoc(reference, toStoredFacility(facility), { merge: false })
+  clearCampusCache()
+  return facility
+}
+
+export const deleteCampusFacility = async (id: string) => {
+  await deleteDoc(doc(campusFacilitiesCollection, id))
+  clearCampusCache()
+}
+
+export const reorderCampusFacilities = async (facilityIds: string[], updatedBy?: string) => {
+  if (!Array.isArray(facilityIds) || facilityIds.length === 0 || new Set(facilityIds).size !== facilityIds.length) {
+    throw new Error('Facility reorder requires a unique non-empty facility ID list.')
+  }
+
+  const batch = writeBatch(db)
+  const updatedAt = nowIso()
+  facilityIds.forEach((id, index) => {
+    if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('A facility ID is invalid.')
+    batch.update(doc(campusFacilitiesCollection, id), removeUndefined({
+      sortOrder: index + 1,
+      updatedAt,
+      ...(updatedBy ? { updatedBy: stripUnsafeText(updatedBy, 'Updated by', 120) } : {}),
+    }))
+  })
+  await batch.commit()
+  clearCampusCache()
+}
+
+export const updateCampus = async (input: Partial<CampusRecord>): Promise<CampusRecord> => {
+  const reference = doc(campusesCollection, 'nyagatare-secondary-school')
+  const currentSnapshot = await getDoc(reference)
+  if (!currentSnapshot.exists()) throw new Error('Campus record was not found. Run the campus seed first.')
+  const current = fromStoredCampus(withId(currentSnapshot.id, currentSnapshot.data()) as StoredCampusRecord)
+  const boundary = input.boundary ?? current.boundary
+  const geometryValidation = validatePolygon(boundary)
+  if (!geometryValidation.valid) throw new Error(geometryValidation.error)
+  const latitude = input.pin?.latitude ?? current.pin.latitude
+  const longitude = input.pin?.longitude ?? current.pin.longitude
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    throw new Error('Campus pin latitude or longitude is invalid.')
+  }
+  const campus: CampusRecord = {
+    ...current,
+    ...input,
+    name: sanitizeNameTranslations({ ...current.name, ...input.name }),
+    boundary,
+    pin: {
+      ...current.pin,
+      ...input.pin,
+      latitude,
+      longitude,
+      plusCode: stripUnsafeText(input.pin?.plusCode ?? current.pin.plusCode, 'Plus Code', 80),
+      googleMapsUrl: safeHref(input.pin?.googleMapsUrl ?? current.pin.googleMapsUrl, 'Google Maps URL', false),
+    },
+    published: typeof input.published === 'boolean' ? input.published : current.published,
+    updatedAt: nowIso(),
+    ...(input.updatedBy ? { updatedBy: stripUnsafeText(input.updatedBy, 'Updated by', 120) } : {}),
+  }
+  await setDoc(reference, toStoredCampus(campus), { merge: false })
+  clearCampusCache()
+  return campus
+}
 
 const mockBoardMembers: BoardMember[] = [
   {
@@ -247,12 +565,12 @@ export const createApplication = async (
 ) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...application,
       application_id: generateApplicationId(),
       created_at,
       updated_at: created_at,
-    }
+    })
     const ref = await addDoc(applicationsCollection, document)
     return withId(ref.id, document) as Application
   } catch (error) {
@@ -344,11 +662,11 @@ export const getEvents = async () => {
 export const createEvent = async (event: Omit<Event, 'id' | 'created_at' | 'updated_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...event,
       created_at,
       updated_at: created_at,
-    }
+    })
     const ref = await addDoc(eventsCollection, document)
     return withId(ref.id, document) as Event
   } catch (error) {
@@ -398,11 +716,11 @@ export const getContentPosts = async () => {
 export const createContentPost = async (post: Omit<ContentPost, 'id' | 'created_at' | 'updated_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...post,
       created_at,
       updated_at: created_at,
-    }
+    })
     const ref = await addDoc(contentPostsCollection, document)
     return withId(ref.id, document) as ContentPost
   } catch (error) {
@@ -512,11 +830,11 @@ export const createTimetableSubjectRequirement = async (
 ) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...requirement,
       created_at,
       updated_at: created_at,
-    }
+    })
     const ref = await addDoc(timetableSubjectRequirementsCollection, document)
     return withId(ref.id, document) as TimetableSubjectRequirement
   } catch (error) {
@@ -591,10 +909,10 @@ export const upsertTeacherTimetableSetting = async (
       return withId(snapshot.id, snapshot.data()) as TeacherTimetableSetting
     }
 
-    const ref = await addDoc(teacherTimetableSettingsCollection, {
+    const ref = await addDoc(teacherTimetableSettingsCollection, removeUndefined({
       ...payload,
       created_at,
-    })
+    }))
     const snapshot = await getDoc(ref)
     return withId(snapshot.id, snapshot.data()) as TeacherTimetableSetting
   } catch (error) {
@@ -638,11 +956,11 @@ export const replaceTimetableEntries = async (
     const created_at = nowIso()
     const saved = await Promise.all(
       entries.map(async (entry) => {
-        const document = {
+        const document = removeUndefined({
           ...entry,
           created_at,
           updated_at: created_at,
-        }
+        })
         const ref = await addDoc(timetableEntriesCollection, document)
         return withId(ref.id, document) as TimetableEntry
       })
@@ -705,11 +1023,11 @@ export const getClassTeacherAssignments = async () => {
 export const createLearningResource = async (resource: Omit<LearningResource, 'id' | 'created_at' | 'updated_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...resource,
       created_at,
       updated_at: created_at,
-    }
+    })
     const ref = await addDoc(learningResourcesCollection, document)
     return withId(ref.id, document) as LearningResource
   } catch (error) {
@@ -731,11 +1049,11 @@ export const getLearningResources = async () => {
 export const createStudentMark = async (mark: Omit<StudentMark, 'id' | 'created_at' | 'updated_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...mark,
       created_at,
       updated_at: created_at,
-    }
+    })
     const ref = await addDoc(studentMarksCollection, document)
     return withId(ref.id, document) as StudentMark
   } catch (error) {
@@ -775,10 +1093,10 @@ export const getStudentMarks = async () => {
 export const addMarkComment = async (comment: Omit<MarkComment, 'id' | 'created_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...comment,
       created_at,
-    }
+    })
     const ref = await addDoc(markCommentsCollection, document)
     return withId(ref.id, document) as MarkComment
   } catch (error) {
@@ -810,11 +1128,11 @@ export const getChatThreads = async () => {
 export const createChatThread = async (thread: Omit<ChatThread, 'id' | 'created_at' | 'updated_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...thread,
       created_at,
       updated_at: created_at,
-    }
+    })
     const ref = await addDoc(chatThreadsCollection, document)
     return withId(ref.id, document) as ChatThread
   } catch (error) {
@@ -875,10 +1193,10 @@ export const getOrCreatePrivateSubjectThread = async ({
 export const createChatMessage = async (message: Omit<ChatMessage, 'id' | 'created_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...message,
       created_at,
-    }
+    })
     const ref = await addDoc(chatMessagesCollection, document)
 
     const threadRef = doc(chatThreadsCollection, message.thread_id)
@@ -924,10 +1242,10 @@ export const getActivityLogs = async () => {
 export const logActivity = async (entry: Omit<ActivityLog, 'id' | 'created_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...entry,
       created_at,
-    }
+    })
     const ref = await addDoc(activityLogsCollection, document)
     return withId(ref.id, document) as ActivityLog
   } catch (error) {
@@ -1037,12 +1355,12 @@ export const createBoardMember = async (member: Omit<BoardMember, 'id' | 'create
   try {
     const ref = doc(boardMembersCollection)
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...member,
       id: ref.id,
       created_at,
       updated_at: created_at,
-    }
+    })
     await setDoc(ref, document)
     return document as BoardMember
   } catch (error) {
@@ -1300,7 +1618,7 @@ export const createInvite = async ({
     const createdAt = nowIso()
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
     const signupUrl = `${origin.replace(/\/$/, '')}/invite-signup/${token}`
-    const document = {
+    const rawDocument: Record<string, unknown> = {
       id: token,
       email,
       role,
@@ -1311,13 +1629,16 @@ export const createInvite = async ({
       expiresAt,
       createdAt,
       signupUrl,
-      relatedStudentId,
-      relatedStudentName,
-      parentRelationshipType,
     }
 
+    if (relatedStudentId) rawDocument.relatedStudentId = relatedStudentId
+    if (relatedStudentName) rawDocument.relatedStudentName = relatedStudentName
+    if (parentRelationshipType) rawDocument.parentRelationshipType = parentRelationshipType
+
+    const document = removeUndefined(rawDocument)
+
     await setDoc(doc(invitesCollection, token), document)
-    return document as Invite
+    return document as unknown as Invite
   } catch (error) {
     console.error('Error creating invite:', error)
     throw error
@@ -1338,7 +1659,7 @@ export const createApplicantInvite = async ({
   const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
   const signupUrl = `${origin.replace(/\/$/, '')}/invite-signup/${token}`
 
-  const document: Invite = {
+  const document = removeUndefined({
     id: token,
     applicationId,
     email,
@@ -1346,14 +1667,14 @@ export const createApplicantInvite = async ({
     invitedBy: 'Admissions Portal',
     invitedByUid: 'public-application',
     invitedByRole: 'Applicant',
-    status: 'pending',
+    status: 'pending' as const,
     expiresAt,
     createdAt,
     signupUrl,
-  }
+  })
 
   await setDoc(doc(invitesCollection, token), document)
-  return document
+  return document as unknown as Invite
 }
 
 export const updateInviteRole = async ({
@@ -1496,10 +1817,10 @@ export const getClasses = async () => {
 export const createClassroom = async (classroom: Omit<Classroom, 'id' | 'created_at'>) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...classroom,
       created_at,
-    }
+    })
     const ref = await addDoc(classesCollection, document)
     return withId(ref.id, document) as Classroom
   } catch (error) {
@@ -1525,11 +1846,11 @@ export const createClassTeacherAssignment = async (
 ) => {
   try {
     const created_at = nowIso()
-    const document = {
+    const document = removeUndefined({
       ...assignment,
       created_at,
       updated_at: created_at,
-    }
+    })
     const ref = await addDoc(classTeacherAssignmentsCollection, document)
     return withId(ref.id, document) as ClassTeacherAssignment
   } catch (error) {
@@ -1586,7 +1907,7 @@ export const assignStudentToClass = async ({
       await deleteDoc(doc(classStudentsCollection, existing.id))
     }
 
-    const document = { class_id, student_id }
+    const document = removeUndefined({ class_id, student_id })
     const ref = await addDoc(classStudentsCollection, document)
     return withId(ref.id, document) as ClassStudent
   } catch (error) {
@@ -1806,14 +2127,14 @@ export const createNewsletterSubscriber = async ({
       new Set([...(existingData.sources ?? ([existingData.source].filter(Boolean) as Array<'footer' | 'events'>)), source])
     )
 
-    await updateDoc(doc(newsletterSubscribersCollection, existingDoc.id), {
+    await updateDoc(doc(newsletterSubscribersCollection, existingDoc.id), removeUndefined({
       source,
       source_label: sourceLabel,
       sources: mergedSources,
       status: 'subscribed',
       unsubscribed_at: null,
       updated_at: timestamp,
-    })
+    }))
     const snapshot = await getDoc(doc(newsletterSubscribersCollection, existingDoc.id))
     return {
       subscriber: withId(snapshot.id, snapshot.data()) as NewsletterSubscriber,
@@ -1821,7 +2142,7 @@ export const createNewsletterSubscriber = async ({
     }
   }
 
-  const document = {
+  const document = removeUndefined({
     email: normalizedEmail,
     source,
     source_label: sourceLabel,
@@ -1830,7 +2151,7 @@ export const createNewsletterSubscriber = async ({
     unsubscribed_at: null,
     created_at: timestamp,
     updated_at: timestamp,
-  }
+  })
 
   const ref = await addDoc(newsletterSubscribersCollection, document)
   return {
@@ -1883,10 +2204,10 @@ export const updateApplicationsSettings = async (isOpen: boolean) => {
   const settingsRef = doc(systemSettingsCollection, 'applications')
   await setDoc(
     settingsRef,
-    {
+    removeUndefined({
       isOpen,
       updated_at: nowIso(),
-    },
+    }),
     { merge: true }
   )
 
@@ -1956,4 +2277,649 @@ export const getDashboardStats = async () => {
     console.error('Error fetching dashboard stats:', error)
     return mockDashboardStats
   }
+}
+
+// REB Library Books Integration
+export const getRebBooks = async () => {
+  try {
+    const snapshot = await getDocs(rebBooksCollection)
+    if (!snapshot.empty) {
+      return snapshot.docs.map((d) => withId(d.id, d.data() as any))
+    }
+  } catch (error) {
+    console.warn('Error fetching REB books from Firestore, falling back to local dataset:', error)
+  }
+  // Fallback to local verified dataset
+  const localData = await import('@/data/rebBooks.json')
+  return localData.default || []
+}
+
+export const getRebBookById = async (id: string) => {
+  try {
+    const docRef = doc(db, 'reb_books', id)
+    const snapshot = await getDoc(docRef)
+    if (snapshot.exists()) {
+      return withId(snapshot.id, snapshot.data() as any)
+    }
+  } catch (error) {
+    console.warn(`Error fetching REB book ${id} from Firestore:`, error)
+  }
+  const localData = await import('@/data/rebBooks.json')
+  return (localData.default || []).find((b: any) => b.id === id || String(b.reb_id) === id)
+}
+
+export const syncRebBooksToFirestore = async (onProgress?: (synced: number, total: number) => void) => {
+  const localBooks = (await import('@/data/rebBooks.json')).default || []
+  const taxonomyData = (await import('@/data/rebTaxonomy.json')).default || {}
+  
+  const CHUNK_SIZE = 150
+  let totalSynced = 0
+
+  for (let i = 0; i < localBooks.length; i += CHUNK_SIZE) {
+    const batch = writeBatch(db)
+    const chunk = localBooks.slice(i, i + CHUNK_SIZE)
+    
+    chunk.forEach((book: any) => {
+      const docRef = doc(db, 'reb_books', book.id)
+      batch.set(docRef, removeUndefined({
+        ...book,
+        is_active: true,
+        updatedAt: new Date().toISOString(),
+      }), { merge: true })
+    })
+
+    await batch.commit()
+    totalSynced += chunk.length
+    if (onProgress) {
+      onProgress(totalSynced, localBooks.length)
+    }
+  }
+
+  // Also sync taxonomy
+  const metaDocRef = doc(db, 'reb_metadata', 'taxonomy')
+  await setDoc(metaDocRef, removeUndefined({
+    ...taxonomyData,
+    last_synced_at: new Date().toISOString(),
+    total_books: localBooks.length,
+  }), { merge: true })
+
+  return { total: totalSynced }
+}
+
+// Library Books CRUD (SuperAdmin protected)
+export const createLibraryBook = async (book: Omit<LibraryBookItem, 'id'> & { id?: string }) => {
+  try {
+    const id = book.id?.trim() || `nss-book-${Date.now()}`
+    const docRef = doc(db, 'reb_books', id)
+    const timestamp = nowIso()
+    const document = removeUndefined({
+      ...book,
+      id,
+      is_active: book.is_active ?? true,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    })
+    await setDoc(docRef, document, { merge: true })
+    return withId(id, document) as unknown as LibraryBookItem
+  } catch (error) {
+    console.error('Error creating library book:', error)
+    throw error
+  }
+}
+
+export const updateLibraryBook = async (id: string, updates: Partial<LibraryBookItem>) => {
+  try {
+    const docRef = doc(db, 'reb_books', id)
+    const payload = removeUndefined({
+      ...updates,
+      updatedAt: nowIso(),
+    })
+    await updateDoc(docRef, payload)
+    const snapshot = await getDoc(docRef)
+    return withId(snapshot.id, snapshot.data()) as unknown as LibraryBookItem
+  } catch (error) {
+    console.error(`Error updating library book ${id}:`, error)
+    throw error
+  }
+}
+
+export const deleteLibraryBook = async (id: string) => {
+  try {
+    await deleteDoc(doc(db, 'reb_books', id))
+    return { success: true, id }
+  } catch (error) {
+    console.error(`Error deleting library book ${id}:`, error)
+    throw error
+  }
+}
+
+// Library Readers, Reservations & Access Collections
+const libraryReadersCollection = collection(db, 'library_readers')
+const libraryOtpCollection = collection(db, 'library_otp_requests')
+const readingProgressCollection = collection(db, 'reading_progress')
+const libraryBookmarksCollection = collection(db, 'library_bookmarks')
+const libraryNotesCollection = collection(db, 'library_notes')
+const libraryReservationsCollection = collection(db, 'library_reservations')
+const libraryRequestsCollection = collection(db, 'library_requests')
+
+export const getLibraryReaders = async (): Promise<LibraryReaderProfile[]> => {
+  try {
+    const [readersSnap, profilesSnap, progressSnap, bookmarksSnap] = await Promise.all([
+      getDocs(libraryReadersCollection).catch((err) => {
+        console.warn('Notice querying libraryReadersCollection:', err)
+        return { empty: true, docs: [] } as any
+      }),
+      getDocs(accessProfilesCollection).catch((err) => {
+        console.warn('Notice querying accessProfilesCollection:', err)
+        return { empty: true, docs: [] } as any
+      }),
+      getDocs(readingProgressCollection).catch((err) => {
+        console.warn('Notice querying readingProgressCollection:', err)
+        return { empty: true, docs: [] } as any
+      }),
+      getDocs(libraryBookmarksCollection).catch((err) => {
+        console.warn('Notice querying libraryBookmarksCollection:', err)
+        return { empty: true, docs: [] } as any
+      }),
+    ])
+
+    const progressList: any[] = !progressSnap.empty ? progressSnap.docs.map((d: any) => withId(d.id, d.data())) : []
+    const bookmarksList: any[] = !bookmarksSnap.empty ? bookmarksSnap.docs.map((d: any) => withId(d.id, d.data())) : []
+
+    const readersMap = new Map<string, LibraryReaderProfile>()
+
+    // 1. Ingest explicit library reader documents (created via digital library portal)
+    if (!readersSnap.empty) {
+      readersSnap.docs.forEach((d: any) => {
+        const item = withId(d.id, d.data()) as unknown as LibraryReaderProfile
+        const emailKey = item.email ? item.email.trim().toLowerCase() : item.id
+        readersMap.set(emailKey, {
+          ...item,
+          accountType: item.accountType || (item.role && item.role !== 'Guest' ? 'system_user' : 'library_reader'),
+        })
+      })
+    }
+
+    // 2. Ingest school system accounts from access_profiles (e.g., Applicants, Students, Teachers, Staff)
+    if (!profilesSnap.empty) {
+      profilesSnap.docs.forEach((d: any) => {
+        const prof = d.data() as any
+        const emailKey = (prof.email || '').trim().toLowerCase() || d.id
+        const isSystemUser = prof.role && prof.role !== 'Guest'
+
+        if (!readersMap.has(emailKey)) {
+          readersMap.set(emailKey, {
+            id: d.id,
+            uid: d.id,
+            email: prof.email || '',
+            fullName: prof.displayName || prof.fullName || (prof.email ? prof.email.split('@')[0] : 'School User'),
+            role: prof.role || 'Guest',
+            grade: prof.role === 'Student' ? 'Enrolled Student' : prof.role || 'Verified User',
+            verified: true,
+            verifiedAt: prof.created_at || nowIso(),
+            totalBooksRead: 0,
+            totalReadingMinutes: 0,
+            activeBookmarks: 0,
+            accountType: isSystemUser ? 'system_user' : 'library_reader',
+            created_at: prof.created_at || nowIso(),
+            updated_at: prof.updated_at || nowIso(),
+          })
+        } else {
+          const existing = readersMap.get(emailKey)!
+          if (isSystemUser) {
+            existing.accountType = 'system_user'
+            if (prof.role) existing.role = prof.role
+          }
+        }
+      })
+    }
+
+    // 3. Match real-time Firestore reading activity per user
+    const finalReaders: LibraryReaderProfile[] = []
+
+    for (const reader of readersMap.values()) {
+      const emailLower = (reader.email || '').trim().toLowerCase()
+      const uid = (reader.uid || reader.id || '').trim().toLowerCase()
+
+      // Match reading progress records strictly to this user
+      const userProgress = progressList.filter((p) => {
+        const pUserId = (p.userId || '').toString().trim().toLowerCase()
+        return (uid && pUserId === uid) || (emailLower && pUserId === emailLower)
+      })
+
+      // Match bookmark records strictly to this user
+      const userBookmarks = bookmarksList.filter((b) => {
+        const bUserId = (b.userId || '').toString().trim().toLowerCase()
+        return (uid && bUserId === uid) || (emailLower && bUserId === emailLower)
+      })
+
+      // Sort user progress descending by updatedAt or lastReadDate
+      userProgress.sort((a, b) => {
+        const dateA = new Date(a.updatedAt || a.lastReadDate || 0).getTime()
+        const dateB = new Date(b.updatedAt || b.lastReadDate || 0).getTime()
+        return dateB - dateA
+      })
+
+      const completedBooks = userProgress.filter(
+        (p) => (p.progressPercent && p.progressPercent >= 100) || (p.totalPages && p.currentPage >= p.totalPages)
+      ).length
+
+      const totalMinutes = Math.round(
+        userProgress.reduce((sum, p) => {
+          const minutes = Number(p.readingMinutes) || (p.currentPage ? Math.round(p.currentPage * 1.5) : 0)
+          return sum + minutes
+        }, 0)
+      )
+
+      const activeBookmarksCount = userBookmarks.length
+      const hasLibraryActivity = userProgress.length > 0 || completedBooks > 0 || totalMinutes > 0 || activeBookmarksCount > 0
+      const lastRead = userProgress.length > 0 ? userProgress[0] : null
+
+      finalReaders.push({
+        ...reader,
+        totalBooksRead: completedBooks,
+        totalReadingMinutes: totalMinutes,
+        activeBookmarks: activeBookmarksCount,
+        isLibraryActive: hasLibraryActivity,
+        lastReadBookId: lastRead ? (lastRead.resourceId || lastRead.id) : undefined,
+        lastReadBookTitle: lastRead ? (lastRead.resourceTitle || lastRead.title) : undefined,
+        lastReadAt: lastRead ? (lastRead.updatedAt || lastRead.lastReadDate) : undefined,
+      })
+    }
+
+    // Sort: Active readers first, then recent registrations
+    finalReaders.sort((a, b) => {
+      if (a.isLibraryActive && !b.isLibraryActive) return -1
+      if (!a.isLibraryActive && b.isLibraryActive) return 1
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    })
+
+    return finalReaders
+  } catch (error) {
+    console.warn('Error fetching library readers from Firestore:', error)
+    return []
+  }
+}
+
+export const sendBrevoLibraryEmail = async ({
+  type,
+  email,
+  name,
+  code,
+}: {
+  type: 'otp' | 'welcome'
+  email: string
+  name: string
+  code?: string
+}) => {
+  try {
+    const response = await fetch('/api/library-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, email, name, code }),
+    })
+    const payload = await response.json().catch(() => ({}))
+    if (!response.ok || !payload?.ok) {
+      throw new Error(payload?.error || 'The verification email could not be sent. Please try again shortly.')
+    }
+    return payload
+  } catch (error) {
+    console.error('Error sending library email:', error)
+    throw error instanceof Error ? error : new Error('The verification email could not be sent.')
+  }
+}
+
+export const requestLibraryOtp = async (email: string, fullName: string, grade?: string) => {
+  const normalizedEmail = email.trim().toLowerCase()
+  const code = Math.floor(100000 + Math.random() * 900000).toString()
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
+  const timestamp = nowIso()
+
+  // Do not persist a usable code until Brevo has accepted the email. This prevents
+  // the registration screen from claiming that a code was sent when delivery failed.
+  await sendBrevoLibraryEmail({
+    type: 'otp',
+    email: normalizedEmail,
+    name: fullName,
+    code,
+  })
+
+  const otpDocRef = doc(libraryOtpCollection, normalizedEmail)
+  await setDoc(otpDocRef, removeUndefined({
+    email: normalizedEmail,
+    code,
+    fullName,
+    grade,
+    expiresAt,
+    used: false,
+    createdAt: timestamp,
+  }))
+
+  return { success: true, email: normalizedEmail }
+}
+
+export const verifyLibraryOtpAndRegister = async ({
+  email,
+  code,
+  fullName,
+  grade,
+  uid,
+}: {
+  email: string
+  code: string
+  fullName: string
+  grade?: string
+  uid?: string
+}) => {
+  const normalizedEmail = email.trim().toLowerCase()
+  const otpDocRef = doc(libraryOtpCollection, normalizedEmail)
+  const otpSnapshot = await getDoc(otpDocRef)
+
+  if (!otpSnapshot.exists()) {
+    throw new Error('No verification code found for this email. Please request a new code.')
+  }
+
+  const otpData = otpSnapshot.data() as LibraryVerificationOtp
+  if (otpData.used) {
+    throw new Error('This verification code has already been used.')
+  }
+
+  if (new Date(otpData.expiresAt).getTime() < Date.now()) {
+    throw new Error('Verification code has expired. Please request a new one.')
+  }
+
+  if (otpData.code !== code.trim()) {
+    throw new Error('Invalid verification code. Please check your email.')
+  }
+
+  // Mark OTP as used
+  await updateDoc(otpDocRef, { used: true })
+
+  // Register Reader Profile
+  const readerId = uid || `reader-${Date.now()}`
+  const timestamp = nowIso()
+  const readerDoc: LibraryReaderProfile = {
+    id: readerId,
+    uid: readerId,
+    email: normalizedEmail,
+    fullName: fullName || otpData.fullName || 'NSS Reader',
+    role: 'Student',
+    grade: grade || otpData.grade || 'Senior 1',
+    verified: true,
+    verifiedAt: timestamp,
+    totalBooksRead: 0,
+    totalReadingMinutes: 0,
+    activeBookmarks: 0,
+    created_at: timestamp,
+    updated_at: timestamp,
+  }
+
+  await setDoc(doc(libraryReadersCollection, readerId), removeUndefined(readerDoc), { merge: true })
+
+  // Ensure access profile in Firestore with role 'Guest' (library reader)
+  try {
+    const accessProfileRef = doc(accessProfilesCollection, readerId)
+    const existingSnap = await getDoc(accessProfileRef)
+    if (!existingSnap.exists()) {
+      await setDoc(
+        accessProfileRef,
+        removeUndefined({
+          email: normalizedEmail,
+          displayName: fullName || otpData.fullName,
+          fullName: fullName || otpData.fullName,
+          role: 'Guest',
+          permissions: rolePermissions.Guest,
+          status: 'active',
+          department: 'Digital Library',
+        }),
+        { merge: true }
+      )
+    }
+  } catch (profErr) {
+    console.warn('Notice setting access profile for library reader:', profErr)
+  }
+
+  // A welcome email is helpful but must not roll a completed, verified account
+  // back into an apparent failure after its code has already been consumed.
+  try {
+    await sendBrevoLibraryEmail({
+      type: 'welcome',
+      email: normalizedEmail,
+      name: fullName || otpData.fullName,
+    })
+  } catch (error) {
+    console.warn('Reader account created but welcome email was not delivered:', error)
+  }
+
+  return readerDoc
+}
+
+// ==========================================
+// REAL-TIME USER READING PROGRESS IN FIRESTORE
+// ==========================================
+export const saveReadingProgressFirestore = async (item: any, userId?: string) => {
+  try {
+    const userKey = userId || 'local_reader'
+    const docId = `${userKey}_${item.resourceId}`
+    const docRef = doc(readingProgressCollection, docId)
+    const timestamp = nowIso()
+    await setDoc(
+      docRef,
+      removeUndefined({
+        ...item,
+        userId: userKey,
+        updatedAt: timestamp,
+        lastReadDate: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+      }),
+      { merge: true }
+    )
+  } catch (err) {
+    console.warn('Notice saving reading progress to Firestore:', err)
+  }
+}
+
+export const getUserReadingProgressFirestore = async (userId?: string) => {
+  try {
+    const userKey = userId || 'local_reader'
+    const q = query(readingProgressCollection, where('userId', '==', userKey))
+    const snapshot = await getDocs(q)
+    if (!snapshot.empty) {
+      return snapshot.docs.map((d) => withId(d.id, d.data()))
+    }
+  } catch (error) {
+    console.warn('Notice fetching reading progress from Firestore:', error)
+  }
+  return []
+}
+
+// ==========================================
+// REAL-TIME LIBRARY BOOKMARKS IN FIRESTORE
+// ==========================================
+export const saveLibraryBookmarkFirestore = async (bookmark: any, userId?: string) => {
+  try {
+    const docRef = doc(libraryBookmarksCollection)
+    const timestamp = nowIso()
+    const bm = {
+      ...bookmark,
+      id: docRef.id,
+      createdAt: timestamp.split('T')[0],
+      userId: userId || 'local_reader',
+      createdAtIso: timestamp,
+    }
+    await setDoc(docRef, removeUndefined(bm))
+    return bm
+  } catch (err) {
+    console.warn('Notice saving bookmark to Firestore:', err)
+    return { ...bookmark, id: `bm-${Date.now()}`, createdAt: new Date().toISOString().split('T')[0] }
+  }
+}
+
+export const getUserLibraryBookmarksFirestore = async (userId?: string) => {
+  try {
+    const userKey = userId || 'local_reader'
+    const q = query(libraryBookmarksCollection, where('userId', '==', userKey))
+    const snapshot = await getDocs(q)
+    if (!snapshot.empty) {
+      return snapshot.docs.map((d) => withId(d.id, d.data()))
+    }
+  } catch (error) {
+    console.warn('Notice fetching bookmarks from Firestore:', error)
+  }
+  return []
+}
+
+export const deleteLibraryBookmarkFirestore = async (bookmarkId: string) => {
+  try {
+    await deleteDoc(doc(libraryBookmarksCollection, bookmarkId))
+    return { success: true }
+  } catch (error) {
+    console.error('Error deleting bookmark from Firestore:', error)
+    throw error
+  }
+}
+
+// ==========================================
+// REAL-TIME PRIVATE STUDY NOTES IN FIRESTORE
+// ==========================================
+export const saveLibraryNoteFirestore = async (note: any, userId?: string) => {
+  try {
+    const docRef = doc(libraryNotesCollection)
+    const timestamp = nowIso()
+    const savedNote = {
+      ...note,
+      id: docRef.id,
+      createdAt: timestamp.split('T')[0],
+      userId: userId || 'local_reader',
+      createdAtIso: timestamp,
+    }
+    await setDoc(docRef, removeUndefined(savedNote))
+    return savedNote
+  } catch (err) {
+    console.warn('Notice saving note to Firestore:', err)
+    return { ...note, id: `note-${Date.now()}`, createdAt: new Date().toISOString().split('T')[0] }
+  }
+}
+
+export const getUserLibraryNotesFirestore = async (userId?: string) => {
+  try {
+    const userKey = userId || 'local_reader'
+    const q = query(libraryNotesCollection, where('userId', '==', userKey))
+    const snapshot = await getDocs(q)
+    if (!snapshot.empty) {
+      return snapshot.docs.map((d) => withId(d.id, d.data()))
+    }
+  } catch (error) {
+    console.warn('Notice fetching notes from Firestore:', error)
+  }
+  return []
+}
+
+export const deleteLibraryNoteFirestore = async (noteId: string) => {
+  try {
+    await deleteDoc(doc(libraryNotesCollection, noteId))
+    return { success: true }
+  } catch (error) {
+    console.error('Error deleting note from Firestore:', error)
+    throw error
+  }
+}
+
+// ==========================================
+// REAL-TIME PHYSICAL BOOK RESERVATIONS IN FIRESTORE
+// ==========================================
+export const createBookReservationFirestore = async (
+  reservation: any,
+  userId?: string
+) => {
+  try {
+    const docRef = doc(libraryReservationsCollection)
+    const timestamp = nowIso()
+    const newReservation = {
+      ...reservation,
+      id: docRef.id,
+      reservedAt: timestamp.split('T')[0],
+      status: 'ready_for_pickup',
+      userId: userId || reservation.studentId || 'local_reader',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    }
+    await setDoc(docRef, removeUndefined(newReservation))
+    return newReservation
+  } catch (err) {
+    console.warn('Notice saving reservation to Firestore:', err)
+    return {
+      ...reservation,
+      id: `res-${Date.now()}`,
+      reservedAt: new Date().toISOString().split('T')[0],
+      status: 'ready_for_pickup',
+    }
+  }
+}
+
+export const getLibraryReservationsFirestore = async (userId?: string) => {
+  try {
+    const snapshot = await getDocs(libraryReservationsCollection)
+    if (!snapshot.empty) {
+      const list = snapshot.docs.map((d) => withId(d.id, d.data()))
+      return userId ? list.filter((r: any) => r.userId === userId || r.studentId === userId) : list
+    }
+  } catch (error) {
+    console.warn('Notice fetching library reservations from Firestore:', error)
+  }
+  return []
+}
+
+export const updateBookReservationStatusFirestore = async (
+  reservationId: string,
+  status: string
+) => {
+  try {
+    const docRef = doc(libraryReservationsCollection, reservationId)
+    await updateDoc(docRef, { status, updatedAt: nowIso() })
+    return { success: true, id: reservationId, status }
+  } catch (error) {
+    console.error('Error updating reservation status:', error)
+    throw error
+  }
+}
+
+// ==========================================
+// REAL-TIME RESOURCE REQUESTS IN FIRESTORE
+// ==========================================
+export const createBookRequestFirestore = async (request: {
+  title: string
+  subject: string
+  level?: string
+  reason?: string
+  studentName: string
+  userEmail?: string
+}) => {
+  try {
+    const docRef = doc(libraryRequestsCollection)
+    const timestamp = nowIso()
+    const newReq = {
+      id: docRef.id,
+      ...request,
+      requestedAt: timestamp.split('T')[0],
+      createdAt: timestamp,
+      status: 'under_review',
+    }
+    await setDoc(docRef, removeUndefined(newReq))
+    return newReq
+  } catch (err) {
+    console.warn('Notice saving book request to Firestore:', err)
+    return { id: `req-${Date.now()}`, ...request, requestedAt: new Date().toISOString().split('T')[0], status: 'under_review' }
+  }
+}
+
+export const getLibraryRequestsFirestore = async () => {
+  try {
+    const snapshot = await getDocs(libraryRequestsCollection)
+    if (!snapshot.empty) {
+      return snapshot.docs.map((d) => withId(d.id, d.data()))
+    }
+  } catch (error) {
+    console.warn('Notice fetching library requests from Firestore:', error)
+  }
+  return []
 }

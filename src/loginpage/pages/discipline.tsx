@@ -15,7 +15,7 @@ export default function DisciplinePage() {
               </div>
               <div className="flex gap-2">
                 <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">{item.severity}</Badge>
-                <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">{item.status}</Badge>
+                <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">{item.status}</Badge>
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
-const DEFAULT_MODEL = process.env.GROQ_MODEL || process.env.OPENAI_MODEL || 'llama-3.1-8b-instant'
+import { getAiProviderConfigs, getProviderHeaders } from './ai-providers.js'
+
 const REQUEST_TIMEOUT_MS = 20000
 
 function jsonResponse(body, status = 200) {
@@ -10,28 +11,6 @@ function jsonResponse(body, status = 200) {
   })
 }
 
-function getProviderConfig() {
-  if (process.env.GROQ_API_KEY) {
-    return {
-      apiKey: process.env.GROQ_API_KEY,
-      baseUrl: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
-      provider: 'groq',
-      model: process.env.GROQ_MODEL || DEFAULT_MODEL,
-    }
-  }
-
-  if (process.env.OPENAI_API_KEY) {
-    return {
-      apiKey: process.env.OPENAI_API_KEY,
-      baseUrl: 'https://api.openai.com/v1',
-      provider: 'openai',
-      model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
-    }
-  }
-
-  return null
-}
-
 function buildSystemInstructions(context) {
   return [
     'You are the NSS AI Hub, an operations assistant for Nyagatare Secondary School.',
@@ -39,35 +18,40 @@ function buildSystemInstructions(context) {
     'Prioritize admissions, academics, discipline, finance, and school content operations.',
     'Use the provided dashboard context when it is relevant.',
     'If the user asks for something outside the provided context, answer helpfully but avoid inventing internal facts.',
+    'Return clean Markdown only, never JSON or HTML.',
+    'Use short ## headings, concise numbered actions, a table when comparing a few operational items, and a fenced ```formula block only for actual equations or calculations.',
     '',
     'Current dashboard context:',
     JSON.stringify(context, null, 2),
   ].join('\n')
 }
 
-async function callOpenAI({ message, context, previousResponseId }) {
-  const providerConfig = getProviderConfig()
+function buildSystemFallback(message, context = {}) {
+  const snapshot = context.adminSnapshot || {}
+  const lowered = String(message || '').toLowerCase()
+  if (lowered.includes('admission') || lowered.includes('enrol')) {
+    return `Admissions snapshot: ${snapshot.enrollmentReviews ?? 0} enrolment reviews and ${snapshot.openActions ?? 0} open actions need attention. Open Admissions Workspace to review each record.`
+  }
+  if (lowered.includes('finance')) {
+    return `Finance snapshot: ${snapshot.financeAttention ?? 0} items need attention. Review the Finance Desk and verify payment status before taking action.`
+  }
+  return `NSS AI Hub is running in local guidance mode. Current dashboard snapshot shows ${snapshot.openActions ?? 0} open actions, ${snapshot.enrollmentReviews ?? 0} enrolment reviews, and ${snapshot.pendingStudentTasks ?? 0} pending student tasks. Your request was: ${String(message).slice(0, 180)}`
+}
 
-  if (!providerConfig) {
-    return jsonResponse(
-      {
-        error: 'Missing GROQ_API_KEY or OPENAI_API_KEY on the server. Add one before using the AI hub.',
-      },
-      500
-    )
+async function callOpenAI({ message, context, previousResponseId }) {
+  const providerConfigs = getAiProviderConfigs()
+  if (!providerConfigs.length) {
+    return jsonResponse({ id: null, output_text: buildSystemFallback(message, context), fallback: true })
   }
 
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-
-  let response
-  let data
-
-  try {
-    const payload = {
-      model: providerConfig.model,
+  for (const providerConfig of providerConfigs) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    try {
+      const payload = {
+        model: providerConfig.model,
       temperature: 0.2,
-      max_tokens: 700,
+      max_tokens: 800,
       messages: [
         {
           role: 'system',
@@ -80,54 +64,25 @@ async function callOpenAI({ message, context, previousResponseId }) {
       ],
     }
 
-    response = await fetch(`${providerConfig.baseUrl}/chat/completions`, {
+      const response = await fetch(`${providerConfig.baseUrl}/chat/completions`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${providerConfig.apiKey}`,
-      },
+      headers: getProviderHeaders(providerConfig),
       body: JSON.stringify(payload),
       signal: controller.signal,
     })
 
-    data = await response.json()
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      return jsonResponse(
-        {
-          error: 'The AI hub took too long to respond. Please try again.',
-          provider: providerConfig.provider,
-        },
-        504
-      )
+      const data = await response.json().catch(() => null)
+      const outputText = data?.choices?.[0]?.message?.content || data?.output_text || ''
+      if (!response.ok || !outputText.trim()) continue
+      return jsonResponse({ id: data.id || data?.choices?.[0]?.message?.id || null, output_text: outputText, provider: providerConfig.provider })
+    } catch {
+      // Try the next configured provider without exposing provider failures.
+    } finally {
+      clearTimeout(timeout)
     }
-
-    return jsonResponse(
-      {
-        error: error instanceof Error ? error.message : 'AI request failed.',
-        provider: providerConfig.provider,
-      },
-      500
-    )
-  } finally {
-    clearTimeout(timeout)
   }
 
-  if (!response.ok) {
-    return jsonResponse(
-      {
-        error: data?.error?.message || 'AI request failed.',
-        provider: providerConfig.provider,
-        details: data,
-      },
-      response.status
-    )
-  }
-
-  return jsonResponse({
-    id: data.id || data?.choices?.[0]?.message?.id || null,
-    output_text: data?.choices?.[0]?.message?.content || data?.output_text || '',
-  })
+  return jsonResponse({ id: null, output_text: buildSystemFallback(message, context), fallback: true })
 }
 
 export async function handleAiHubRequest(request) {

@@ -391,3 +391,69 @@ export interface AdminUser {
   created_at: string
   updated_at: string
 }
+
+export interface LibraryBookItem {
+  id: string
+  reb_id?: number
+  title: string
+  grade: string
+  grade_level?: string
+  level?: string
+  subject: string
+  category: string
+  type: string
+  author?: string
+  publisher?: string
+  year?: number | string
+  isbn?: string
+  code?: string
+  description?: string
+  downloadUrl: string
+  coverImage?: string
+  cover_url?: string
+  fileType?: string
+  pages?: number
+  is_active?: boolean
+  chapters?: Array<{
+    id: string
+    title: string
+    pageNumber: number
+    durationMinutes?: number
+    summary?: string
+  }>
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface LibraryReaderProfile {
+  id: string
+  uid: string
+  email: string
+  fullName: string
+  role: string
+  grade?: string
+  verified: boolean
+  verifiedAt?: string
+  totalBooksRead: number
+  totalReadingMinutes: number
+  activeBookmarks: number
+  accountType?: 'system_user' | 'library_reader'
+  isLibraryActive?: boolean
+  lastReadBookId?: string
+  lastReadBookTitle?: string
+  lastReadAt?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface LibraryVerificationOtp {
+  id: string
+  email: string
+  code: string
+  fullName: string
+  grade?: string
+  expiresAt: string
+  used: boolean
+  createdAt: string
+}
+

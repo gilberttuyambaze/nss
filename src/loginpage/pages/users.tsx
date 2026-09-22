@@ -53,21 +53,21 @@ export default function UsersPage() {
           </div>
           <div className="rounded-2xl border border-slate-700 bg-slate-900/85 p-4">
             <p className="text-sm text-slate-300">Viewer</p>
-            <p className="mt-2 text-base font-medium text-cyan-100">{accessProfile.displayName}</p>
+            <p className="mt-2 text-base font-medium text-blue-200">{accessProfile.displayName}</p>
           </div>
           <div className="rounded-2xl border border-slate-700 bg-slate-900/85 p-4">
             <p className="text-sm text-slate-300">Data Source</p>
             <p className="mt-2 text-base font-medium text-white">Live Firestore</p>
           </div>
         </div>
-        {message ? <p className="mt-4 text-sm text-cyan-200">{message}</p> : null}
+        {message ? <p className="mt-4 text-sm text-blue-300">{message}</p> : null}
       </Card>
 
       <Card title="Profile Controls" description="Refresh the live user list and keep the access workspace up to date.">
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
-            className="border-slate-600 bg-slate-900/80 text-slate-100 hover:border-cyan-400/40 hover:bg-slate-800 hover:text-white"
+            className="border-slate-700 bg-slate-900/80 text-slate-100 hover:border-nss-blue/50 hover:bg-slate-800 hover:text-white"
             onClick={loadUsers}
             disabled={loading}
           >

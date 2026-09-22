@@ -24,7 +24,7 @@ export function RoleWorkspaceList({
     <Card title={title} description={description}>
       <div className="space-y-3">
         {!items.length ? (
-          <div className="rounded-3xl border border-dashed border-slate-700 bg-slate-950/50 p-5 text-sm text-slate-400">
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-5 text-center text-xs text-slate-500">
             {emptyMessage}
           </div>
         ) : null}
@@ -32,15 +32,17 @@ export function RoleWorkspaceList({
           <Link
             key={item.id}
             to={item.to}
-            className="block rounded-3xl border border-slate-800 bg-slate-900/60 p-4 transition-colors hover:border-cyan-400/30"
+            className="block rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition-all hover:border-blue-300 hover:bg-white hover:shadow-sm"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="font-medium text-white">{item.title}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-bold text-slate-900">{item.title}</p>
               {item.badge ? (
-                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-100">{item.badge}</span>
+                <span className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                  {item.badge}
+                </span>
               ) : null}
             </div>
-            <p className="mt-2 text-sm leading-6 text-slate-300">{item.detail}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.detail}</p>
           </Link>
         ))}
       </div>

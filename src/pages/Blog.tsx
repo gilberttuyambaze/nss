@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BookOpenText, CalendarDays } from 'lucide-react'
+import { ArrowLeft, BookOpenText, CalendarDays, Sparkles, Newspaper } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import Seo from '@/components/Seo'
 import ContentMediaCarousel from '@/components/ContentMediaCarousel'
+import { ScrollReveal } from '@/components/ScrollReveal'
 import { getContentPosts } from '@/services/firestoreService'
 import { ContentMediaItem, ContentPost } from '@/types/database'
 
@@ -89,59 +90,78 @@ export default function Blog() {
   }
 
   const renderCards = (entries: ContentPost[], label: string) => (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <ScrollReveal.Container className="grid gap-8 lg:grid-cols-2">
       {entries.map((post) => (
-        <article
-          key={post.id}
-          className={`overflow-hidden rounded-[2rem] border bg-white text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl ${activePost?.id === post.id ? 'border-amber-500 shadow-lg shadow-amber-100' : 'border-slate-200'}`}
-        >
-          <button
-            type="button"
-            onClick={() => openPost(post.id)}
-            className="block w-full text-left"
-            aria-label={`Open ${post.type} article: ${post.title}`}
+        <ScrollReveal.Item key={post.id} animation="fade-up">
+          <article
+            className={`group overflow-hidden rounded-[2rem] border bg-white text-left shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+              activePost?.id === post.id ? 'border-nss-blue ring-2 ring-nss-blue/20 shadow-lg' : 'border-slate-200/80'
+            }`}
           >
-            {getCardMedia(post) ? (
-              <div className="h-56">
-                <img src={getCardMedia(post)} alt={post.title} className="h-full w-full object-cover" />
-              </div>
-            ) : (
-              <div className={`flex h-56 items-center justify-center text-white ${label === 'Blog' ? 'bg-[linear-gradient(135deg,#0f172a_0%,#1d4ed8_100%)]' : 'bg-[linear-gradient(135deg,#f59e0b_0%,#f97316_100%)]'}`}>
-                <BookOpenText className="h-14 w-14" />
-              </div>
-            )}
-            <div className="p-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">{post.type}</Badge>
-                <div className="flex items-center text-sm text-slate-500">
-                  <CalendarDays className="mr-1 h-4 w-4" />
-                  {new Date(post.published_at || post.updated_at).toLocaleDateString()}
-                </div>
-              </div>
-              <h3 className="mt-4 text-2xl font-bold text-slate-900">{post.title}</h3>
-              <p className="mt-3 text-slate-600">{post.excerpt || post.body.slice(0, 180)}</p>
-            </div>
-          </button>
-          <div className="px-6 pb-6">
-            <Button
+            <button
               type="button"
-              variant="outline"
-              className="border-amber-300 text-amber-700 hover:bg-amber-50"
               onClick={() => openPost(post.id)}
+              className="block w-full text-left"
+              aria-label={`Open ${post.type} article: ${post.title}`}
             >
-              {label === 'News' ? 'Read this news' : label === 'Blog' ? 'Read this blog' : 'Open announcement'}
-            </Button>
-          </div>
-        </article>
+              {getCardMedia(post) ? (
+                <div className="h-56 overflow-hidden bg-slate-100">
+                  <img
+                    src={getCardMedia(post)}
+                    alt={post.title}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+              ) : (
+                <div
+                  className={`flex h-56 items-center justify-center text-white ${
+                    label === 'Blog'
+                      ? 'bg-[linear-gradient(135deg,#082B63_0%,#0969E8_100%)]'
+                      : 'bg-[linear-gradient(135deg,#0F172A_0%,#1E293B_100%)]'
+                  }`}
+                >
+                  <BookOpenText className="h-14 w-14 text-white/80" />
+                </div>
+              )}
+              <div className="p-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-nss-navy/10 text-nss-navy font-semibold uppercase tracking-wider text-[11px] border border-nss-navy/15">
+                    {post.type}
+                  </Badge>
+                  <div className="flex items-center text-xs text-slate-500 font-medium">
+                    <CalendarDays className="mr-1 h-3.5 w-3.5 text-nss-blue" />
+                    {new Date(post.published_at || post.updated_at).toLocaleDateString()}
+                  </div>
+                </div>
+                <h3 className="mt-3 text-xl font-bold text-slate-900 group-hover:text-nss-blue transition-colors">
+                  {post.title}
+                </h3>
+                <p className="mt-2 text-sm text-slate-600 line-clamp-3 leading-relaxed">
+                  {post.excerpt || post.body.slice(0, 180)}
+                </p>
+              </div>
+            </button>
+            <div className="px-6 pb-6">
+              <Button
+                type="button"
+                variant="outline"
+                className="border-slate-200 text-nss-navy hover:border-nss-blue hover:bg-blue-50 font-medium transition-all"
+                onClick={() => openPost(post.id)}
+              >
+                {label === 'News' ? 'Read full news story' : label === 'Blog' ? 'Read blog article' : 'Open announcement'}
+              </Button>
+            </div>
+          </article>
+        </ScrollReveal.Item>
       ))}
-    </div>
+    </ScrollReveal.Container>
   )
 
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#f8fafc_0%,#fffdf7_100%)]">
       <Seo
-        title="School Blog and News | Nyagatare Secondary School"
-        description="Read school news, digital learning stories, and official announcements from Nyagatare Secondary School."
+        title="School Newsroom & Official Blog | Nyagatare Secondary School"
+        description="Read school news, STEM innovation stories, student achievements, and official announcements from Nyagatare Secondary School."
         path="/blog"
         keywords={[
           'Nyagatare Secondary School news',
@@ -164,98 +184,134 @@ export default function Blog() {
       <Header />
       <main id="main-content" className="pb-20 pt-32">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-12 rounded-[2rem] border border-slate-200 bg-white/90 px-6 py-10 text-center shadow-sm sm:px-10">
-            <div className="mb-4 flex items-center justify-center">
-              <Link to="/" className="mr-4 flex items-center text-amber-700 hover:text-amber-800">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Home
-              </Link>
+          {/* Header Banner */}
+          <ScrollReveal animation="fade-up">
+            <div className="mb-12 rounded-[2.5rem] border border-slate-200/80 bg-white/95 px-6 py-10 text-center shadow-lg sm:px-10">
+              <div className="mb-4 flex items-center justify-center">
+                <Link to="/" className="inline-flex items-center text-sm font-semibold text-nss-navy hover:text-nss-blue transition-colors">
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to NSS Home
+                </Link>
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-nss-navy/15 bg-nss-navy/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.25em] text-nss-navy mb-4">
+                <Sparkles className="h-3.5 w-3.5 text-nss-warm" />
+                Editorial & Newsroom
+              </div>
+              <h1 className="text-4xl font-extrabold text-slate-900 md:text-5xl tracking-tight">
+                NSS News & Stories
+              </h1>
+              <p className="mx-auto mt-4 max-w-3xl text-base text-slate-600 md:text-lg leading-relaxed">
+                Follow school achievements, student innovations, academic leadership updates, and official announcements from Nyagatare Secondary School.
+              </p>
             </div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-amber-700">Newsroom</p>
-            <h1 className="mt-4 text-4xl font-bold text-slate-900 md:text-5xl">NSS News and Blog</h1>
-            <p className="mx-auto mt-4 max-w-3xl text-lg text-slate-600 md:text-xl">
-              Follow school stories, digital leadership updates, and official announcements from Nyagatare Secondary School.
-            </p>
-          </div>
+          </ScrollReveal>
 
-          <div className="mb-8 flex flex-col gap-3 rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-            <Input
-              id="blog-search"
-              name="blogSearch"
-              autoComplete="off"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search school stories, blog posts, or announcements"
-              className="md:max-w-xl"
-            />
-            <div className="flex flex-wrap gap-2">
-              {(['all', 'news', 'blog', 'announcement'] as const).map((value) => (
-                <Button
-                  key={value}
-                  type="button"
-                  variant="outline"
-                  className={type === value ? 'border-amber-600 bg-amber-600 text-white hover:bg-amber-700' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}
-                  onClick={() => setType(value)}
-                >
-                  {value === 'all' ? 'All Posts' : value.charAt(0).toUpperCase() + value.slice(1)}
-                </Button>
-              ))}
+          {/* Search and Filters */}
+          <ScrollReveal animation="fade-up" delay={50}>
+            <div className="mb-10 flex flex-col gap-3 rounded-[2rem] border border-slate-200/80 bg-white p-5 shadow-md md:flex-row md:items-center md:justify-between">
+              <Input
+                id="blog-search"
+                name="blogSearch"
+                autoComplete="off"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search articles, stories, or announcements..."
+                className="rounded-xl border-slate-200 focus-visible:ring-nss-blue md:max-w-xl"
+              />
+              <div className="flex flex-wrap gap-2">
+                {(['all', 'news', 'blog', 'announcement'] as const).map((value) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    variant="outline"
+                    className={`rounded-full px-4 text-xs font-semibold transition-all ${
+                      type === value
+                        ? 'border-nss-navy bg-nss-navy text-white shadow-sm hover:bg-nss-navy/90'
+                        : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                    }`}
+                    onClick={() => setType(value)}
+                  >
+                    {value === 'all' ? 'All Stories' : value.charAt(0).toUpperCase() + value.slice(1)}
+                  </Button>
+                ))}
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
 
+          {/* Active Story Reader */}
           {activePost ? (
-            <article ref={articleRef} className="mx-auto mb-10 max-w-4xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
-              {getPostMedia(activePost).length ? <ContentMediaCarousel items={getPostMedia(activePost)} title={activePost.title} /> : null}
-              <div className="p-5 md:p-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">{activePost.type}</Badge>
-                  <div className="flex items-center text-sm text-slate-500">
-                    <CalendarDays className="mr-1 h-4 w-4" />
-                    {new Date(activePost.published_at || activePost.updated_at).toLocaleDateString()}
+            <ScrollReveal animation="fade-up" delay={80}>
+              <article ref={articleRef} className="mx-auto mb-12 max-w-4xl overflow-hidden rounded-[2.5rem] border border-slate-200/80 bg-white shadow-xl">
+                {getPostMedia(activePost).length ? <ContentMediaCarousel items={getPostMedia(activePost)} title={activePost.title} /> : null}
+                <div className="p-6 md:p-10">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Badge className="bg-nss-navy/10 text-nss-navy font-semibold uppercase tracking-wider text-xs border border-nss-navy/15">
+                      {activePost.type}
+                    </Badge>
+                    <div className="flex items-center text-xs font-medium text-slate-500">
+                      <CalendarDays className="mr-1 h-4 w-4 text-nss-blue" />
+                      {new Date(activePost.published_at || activePost.updated_at).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <h2 className="mt-4 text-2xl font-extrabold text-slate-900 md:text-3xl">{activePost.title}</h2>
+                  <p className="mt-3 text-base text-slate-600 md:text-lg leading-relaxed font-medium">{activePost.excerpt || 'Full report from the NSS newsroom.'}</p>
+                  <div className="mt-6 whitespace-pre-line text-base leading-relaxed text-slate-700 border-t border-slate-100 pt-6">
+                    {activePost.body}
+                  </div>
+                  <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Author: {activePost.author_name || 'NSS Editorial Desk'}</span>
+                    <span className="font-mono text-xs text-nss-blue">/{activePost.slug}</span>
                   </div>
                 </div>
-                <h2 className="mt-3 text-2xl font-bold text-slate-900 md:text-3xl">{activePost.title}</h2>
-                <p className="mt-3 text-base text-slate-600">{activePost.excerpt || 'Full story from the NSS newsroom.'}</p>
-                <div className="mt-5 whitespace-pre-line text-[15px] leading-7 text-slate-700">{activePost.body}</div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                  <span className="text-sm font-medium text-slate-500">{activePost.author_name || 'NSS Editorial Desk'}</span>
-                  <span className="text-sm text-amber-700">/{activePost.slug}</span>
-                </div>
-              </div>
-            </article>
+              </article>
+            </ScrollReveal>
           ) : null}
 
-          <div className="space-y-10">
-            <section>
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.3em] text-amber-700">First Section</p>
-                  <h2 className="mt-2 text-3xl font-bold text-slate-900">News</h2>
+          {/* Categorized Feeds */}
+          <div className="space-y-14">
+            {newsPosts.length ? (
+              <section>
+                <div className="mb-6 flex items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-1 rounded-full bg-nss-blue" />
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-widest text-nss-blue">School Reports</p>
+                      <h2 className="text-2xl font-extrabold text-slate-900">Latest News</h2>
+                    </div>
+                  </div>
+                  <Badge className="bg-nss-navy text-white font-bold">{newsPosts.length}</Badge>
                 </div>
-                <Badge className="bg-slate-900 text-white hover:bg-slate-900">{newsPosts.length}</Badge>
-              </div>
-              {renderCards(newsPosts, 'News')}
-            </section>
+                {renderCards(newsPosts, 'News')}
+              </section>
+            ) : null}
 
-            <section>
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.3em] text-amber-700">Second Section</p>
-                  <h2 className="mt-2 text-3xl font-bold text-slate-900">Blog</h2>
+            {blogPosts.length ? (
+              <section>
+                <div className="mb-6 flex items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-1 rounded-full bg-emerald-600" />
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-widest text-emerald-600">Thought Leadership</p>
+                      <h2 className="text-2xl font-extrabold text-slate-900">Student & Faculty Blog</h2>
+                    </div>
+                  </div>
+                  <Badge className="bg-nss-navy text-white font-bold">{blogPosts.length}</Badge>
                 </div>
-                <Badge className="bg-slate-900 text-white hover:bg-slate-900">{blogPosts.length}</Badge>
-              </div>
-              {renderCards(blogPosts, 'Blog')}
-            </section>
+                {renderCards(blogPosts, 'Blog')}
+              </section>
+            ) : null}
 
             {otherPosts.length ? (
               <section>
-                <div className="mb-5 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold uppercase tracking-[0.3em] text-amber-700">Other Content</p>
-                    <h2 className="mt-2 text-3xl font-bold text-slate-900">Announcements</h2>
+                <div className="mb-6 flex items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-1 rounded-full bg-nss-warm" />
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-widest text-nss-warm">Official Notices</p>
+                      <h2 className="text-2xl font-extrabold text-slate-900">Announcements</h2>
+                    </div>
                   </div>
-                  <Badge className="bg-slate-900 text-white hover:bg-slate-900">{otherPosts.length}</Badge>
+                  <Badge className="bg-nss-navy text-white font-bold">{otherPosts.length}</Badge>
                 </div>
                 {renderCards(otherPosts, 'Announcement')}
               </section>
@@ -263,9 +319,9 @@ export default function Blog() {
           </div>
 
           {!filteredPosts.length ? (
-            <div className="rounded-[2rem] border border-slate-200 bg-white p-12 text-center shadow-sm">
-              <h2 className="text-2xl font-bold text-slate-900">No published posts match that search yet.</h2>
-              <p className="mt-3 text-slate-600">Try a broader search or switch the content type filter.</p>
+            <div className="rounded-[2rem] border border-slate-200/80 bg-white p-12 text-center shadow-sm">
+              <p className="text-xl font-bold text-slate-900">No published posts match your query.</p>
+              <p className="mt-2 text-sm text-slate-600">Try changing your search terms or selecting 'All Stories'.</p>
             </div>
           ) : null}
         </div>

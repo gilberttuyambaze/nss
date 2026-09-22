@@ -1,156 +1,286 @@
-import { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowRight, BookOpen, FlaskConical, GraduationCap, Trophy } from 'lucide-react';
+import { ScrollReveal } from './ScrollReveal';
+import { loadGsap } from '@/animations/runtime';
+import { useMagnetic } from '@/hooks/useMagnetic';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
-const Hero = () => {
-  const [currentSlide, setCurrentSlide] = useState(0);
+export function Hero() {
+  const heroRef = useRef<HTMLDivElement>(null)
+  const reducedMotion = useReducedMotion()
+  const primaryMagnetic = useMagnetic<HTMLButtonElement>(0.11)
+  const libraryMagnetic = useMagnetic<HTMLAnchorElement>(0.08)
 
-  const slides = [
-    {
-      id: 1,
-      title: "NYAGATARE SECONDARY SCHOOL",
-      subtitle: "Academic Excellence, Discipline, and STEM Leadership",
-      description: "A Rwandan secondary school committed to strong academics, laboratory-based learning, digital readiness, and principled student development.",
-      gradient: "from-slate-900 via-blue-900 to-amber-700",
-      textColor: "text-white"
-    },
-    {
-      id: 2,
-      title: "SCIENCE AND INNOVATION",
-      subtitle: "Laboratories, research culture, and problem-solving",
-      description: "Students learn through practical science, guided experimentation, and structured academic support across modern learning spaces.",
-      gradient: "from-emerald-800 via-teal-700 to-sky-700",
-      textColor: "text-white"
-    },
-    {
-      id: 3,
-      title: "HOLISTIC STUDENT FORMATION",
-      subtitle: "Leadership, responsibility, and academic growth",
-      description: "Our school culture combines classroom achievement with discipline, mentorship, student leadership, and community responsibility.",
-      gradient: "from-amber-700 via-rose-700 to-slate-800",
-      textColor: "text-white"
-    },
-    {
-      id: 4,
-      title: "UNIVERSITY AND CAREER READINESS",
-      subtitle: "Structured preparation for the next stage",
-      description: "Through a rigorous curriculum, guidance, and digital systems, learners are prepared for higher education and future opportunity.",
-      gradient: "from-indigo-900 via-blue-800 to-cyan-700",
-      textColor: "text-white"
-    }
-  ];
-
-  // Auto-advance slides every 5 seconds
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slides.length);
-    }, 5000);
+    if (reducedMotion || !heroRef.current) return
+    let cancelled = false
+    let cleanup = () => undefined
 
-    return () => clearInterval(interval);
-  }, [slides.length]);
+    void loadGsap().then(({ gsap }) => {
+      if (cancelled || !heroRef.current) return
+      const scope = gsap.context(() => {
+        const timeline = gsap.timeline({ defaults: { ease: 'power3.out' } })
+        timeline
+          .from('[data-hero-callout]', { autoAlpha: 0, y: -14, duration: 0.55 })
+          .from('[data-hero-stats]', { autoAlpha: 0, y: 20, duration: 0.65 }, '-=.15')
 
-  const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % slides.length);
-  };
+        heroRef.current?.querySelectorAll<HTMLElement>('[data-count]').forEach((counter) => {
+          const target = Number(counter.dataset.count ?? 0)
+          const suffix = counter.dataset.suffix ?? ''
+          const value = { current: 0 }
+          gsap.to(value, {
+            current: target,
+            duration: 1.15,
+            delay: 0.35,
+            ease: 'power2.out',
+            onUpdate: () => { counter.textContent = `${Math.round(value.current).toLocaleString()}${suffix}` },
+          })
+        })
+      }, heroRef)
+      cleanup = () => scope.revert()
+    }).catch(() => undefined)
 
-  const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
-  };
+    return () => {
+      cancelled = true
+      cleanup()
+    }
+  }, [reducedMotion])
 
-  const goToSlide = (index: number) => {
-    setCurrentSlide(index);
+  const scrollToSection = (sectionId: string) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Animated Background */}
-      <div className={`absolute inset-0 bg-gradient-to-br ${slides[currentSlide].gradient} transition-all duration-1000 ease-in-out`}>
-        <div className="absolute inset-0 bg-black/20"></div>
-        {/* Animated particles/shapes */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-white/10 rounded-full animate-pulse"></div>
-          <div className="absolute top-3/4 right-1/4 w-24 h-24 bg-white/10 rounded-full animate-bounce"></div>
-          <div className="absolute bottom-1/4 left-1/3 w-40 h-40 bg-white/5 rounded-full animate-pulse delay-300"></div>
+    <div ref={heroRef} className="relative w-full h-screen min-h-[620px] max-h-[960px] flex flex-col justify-between overflow-hidden bg-slate-900 select-none pt-[11vh] sm:pt-[12vh]">
+      {/* 1. Panoramic Background Image & Lighting Overlays */}
+      <div
+        className="absolute inset-0 bg-cover bg-[center_top_18%] sm:bg-center bg-no-repeat transition-transform duration-1000 scale-[1.01]"
+        style={{
+          backgroundImage: `url('/images/back(1).jpeg'), url('/images/back%20(1).jpeg'), url('/images/back-1.jpeg')`,
+        }}
+      />
+      <div className="hero-aurora absolute inset-0 pointer-events-none" />
+      {/* Cinematic Dual-Tone Overlays for High Contrast Readability */}
+      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/55 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-black/15 pointer-events-none" />
+
+      {/* Top-Right Handwritten Script Callout Badge */}
+      <div data-hero-callout className="hidden md:flex flex-col items-center absolute top-20 sm:top-24 lg:top-24 right-6 lg:right-16 xl:right-20 -rotate-3 select-none pointer-events-none z-10 animate-in fade-in duration-700">
+        <div className="font-script text-2xl sm:text-3xl lg:text-[38px] font-bold text-[#2e347d] drop-shadow-[0_1.5px_1px_rgba(255,255,255,0.9)] tracking-tight text-center leading-none">
+          Better Students<br />A Brighter Future
         </div>
-      </div>
-
-      {/* Navigation Arrows */}
-      <button 
-        onClick={prevSlide}
-        className="absolute left-6 top-1/2 transform -translate-y-1/2 z-20 p-3 rounded-full bg-white/20 hover:bg-white/30 transition-all duration-300 backdrop-blur-sm"
-      >
-        <ChevronLeft size={32} className="text-white" />
-      </button>
-      
-      <button 
-        onClick={nextSlide}
-        className="absolute right-6 top-1/2 transform -translate-y-1/2 z-20 p-3 rounded-full bg-white/20 hover:bg-white/30 transition-all duration-300 backdrop-blur-sm"
-      >
-        <ChevronRight size={32} className="text-white" />
-      </button>
-
-      {/* Slide Content */}
-      <div className="relative z-10 max-w-6xl mx-auto px-6 text-center">
-        <div className="animate-in fade-in slide-in-from-bottom-8 duration-700" key={currentSlide}>
-          <h1 className={`text-5xl md:text-7xl font-bold ${slides[currentSlide].textColor} mb-4 leading-tight`}>
-            {slides[currentSlide].title}
-          </h1>
-          
-          <h2 className={`text-2xl md:text-3xl font-semibold ${slides[currentSlide].textColor} mb-8 opacity-90`}>
-            {slides[currentSlide].subtitle}
-          </h2>
-          
-          <div className="bg-black/40 backdrop-blur-sm p-8 rounded-2xl max-w-3xl mx-auto mb-12">
-            <p className="text-white text-lg md:text-xl leading-relaxed">
-              {slides[currentSlide].description}
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <Button 
-              asChild
-              size="lg"
-              className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-8 py-4 text-lg font-semibold rounded-full transition-all duration-300 hover:scale-105"
-            >
-              <Link to="/enroll">Begin Application</Link>
-            </Button>
-            <Button 
-              asChild
-              size="lg"
-              variant="outline"
-              className="border-2 border-white text-slate-950 hover:bg-white hover:text-gray-900 px-8 py-4 text-lg font-semibold rounded-full transition-all duration-300 hover:scale-105"
-            >
-              <a href="/#academics">Explore Academics</a>
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Slide Indicators */}
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-3 z-20">
-        {slides.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => goToSlide(index)}
-            className={`w-3 h-3 rounded-full transition-all duration-300 ${
-              index === currentSlide 
-                ? 'bg-white scale-125' 
-                : 'bg-white/50 hover:bg-white/75'
-            }`}
+        {/* Emerald Curved Swoosh Underline */}
+        <svg
+          className="w-40 lg:w-48 h-5 -mt-1 text-[#00E575] overflow-visible"
+          viewBox="0 0 220 28"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M6 16C55 4 140 2 214 18C175 22 88 25 22 23"
+            stroke="currentColor"
+            strokeWidth="4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="drop-shadow-xs"
           />
-        ))}
+        </svg>
       </div>
 
-      {/* Progress Bar */}
-      <div className="absolute bottom-0 left-0 w-full h-1 bg-white/20">
-        <div 
-          className="h-full bg-orange-500 transition-all duration-300"
-          style={{ width: `${((currentSlide + 1) / slides.length) * 100}%` }}
-        />
+      {/* 2. Main Hero Text & Action CTAs (Centered within the upper portion) */}
+      <div className="relative flex-1 flex items-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full z-10 pt-2 sm:pt-4">
+        <div className="max-w-2xl sm:max-w-3xl flex flex-col items-start text-left">
+          {/* Kicker Badge */}
+          <ScrollReveal animation="clip-up" delay={100}>
+            <div className="text-emerald-400 font-bold text-xs sm:text-sm tracking-[0.2em] uppercase mb-2 sm:mb-3 drop-shadow-xs">
+              NYAGATARE SECONDARY SCHOOL
+            </div>
+          </ScrollReveal>
+
+          {/* Main Headline */}
+          <ScrollReveal animation="clip-up" delay={200}>
+            <h1 className="text-2xl sm:text-4xl lg:text-[44px] xl:text-[50px] font-black text-white tracking-tight leading-[1.08] mb-2.5 sm:mb-3.5">
+              Academic Excellence.
+              <br />
+              Discipline. <span className="text-[#00E575]">STEM Leadership.</span>
+            </h1>
+          </ScrollReveal>
+
+          {/* Subtitle */}
+          <ScrollReveal animation="fade-up" delay={300}>
+            <p className="text-xs sm:text-sm lg:text-[15px] xl:text-base text-slate-100 max-w-lg lg:max-w-xl leading-relaxed mb-4 sm:mb-6 opacity-95 font-normal">
+              Nurturing curious minds, building <span className="text-[#F59E0B] font-bold">strong character</span>, and preparing future leaders through <span className="text-[#059669] font-bold bg-white/10 px-1.5 py-0.5 rounded-md">quality education, science & innovation</span>.
+            </p>
+          </ScrollReveal>
+
+          {/* Action Buttons */}
+          <ScrollReveal animation="scale-in" delay={400}>
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+              {/* Explore NSS Button */}
+              <button
+                ref={primaryMagnetic.ref}
+                onPointerMove={primaryMagnetic.onPointerMove}
+                onPointerLeave={primaryMagnetic.onPointerLeave}
+                onClick={() => scrollToSection('about')}
+                data-analytics-id="explore-nss"
+                data-analytics-context="hero"
+                className="motion-magnetic inline-flex items-center gap-2 rounded-full bg-[#00E575] hover:bg-[#00c966] text-slate-950 font-bold px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm shadow-md shadow-emerald-500/25 transition-all transform hover:scale-105 active:scale-95 cursor-pointer"
+              >
+                <ArrowRight className="h-4 w-4 stroke-[3]" />
+                <span>Explore NSS</span>
+              </button>
+
+              {/* Digital Library Button */}
+              <Link
+                ref={libraryMagnetic.ref}
+                onPointerMove={libraryMagnetic.onPointerMove}
+                onPointerLeave={libraryMagnetic.onPointerLeave}
+                to="/library"
+                data-analytics-id="open-digital-library"
+                data-analytics-context="hero"
+                className="motion-magnetic inline-flex items-center gap-2 rounded-full border border-white/50 hover:border-white text-white bg-white/10 hover:bg-white/20 backdrop-blur-md px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold transition-all transform hover:scale-105 active:scale-95 cursor-pointer"
+              >
+                <BookOpen className="h-4 w-4 text-white" />
+                <span>Digital Library</span>
+              </Link>
+            </div>
+          </ScrollReveal>
+        </div>
       </div>
-    </section>
+
+      {/* 3. Corner Graphical Curved Wave Ribbons */}
+      {/* Bottom-Left Curved Wave Accent (Navy & Green) */}
+      <div className="absolute bottom-0 left-0 pointer-events-none z-10 w-36 sm:w-48 md:w-60 lg:w-72 select-none overflow-hidden leading-none">
+        <svg
+          viewBox="0 0 380 240"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full h-auto"
+        >
+          {/* Deep Navy Curved Wave */}
+          <path
+            d="M0 240V30C45 30 100 80 160 150C210 210 270 240 330 240H0Z"
+            fill="#18114a"
+          />
+          {/* Vibrant Emerald Curved Ribbon */}
+          <path
+            d="M0 110C45 110 95 155 145 240H175C125 150 70 85 0 85V110Z"
+            fill="#00E575"
+          />
+        </svg>
+      </div>
+
+      {/* Bottom-Right Curved Wave Accent (Emerald Ribbon) */}
+      <div className="absolute bottom-0 right-0 pointer-events-none z-10 w-28 sm:w-36 md:w-48 lg:w-56 select-none overflow-hidden leading-none">
+        <svg
+          viewBox="0 0 320 200"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full h-auto"
+        >
+          {/* Emerald Curved Swoop */}
+          <path
+            d="M320 200V40C270 40 210 95 140 200H320Z"
+            fill="#00E575"
+          />
+        </svg>
+      </div>
+
+      {/* 4. Bottom Overlapping Floating Stats Bar (Fitted inside the 100vh Viewport) */}
+      <div data-hero-stats className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 sm:pb-4 lg:pb-5">
+        <div className="rounded-2xl lg:rounded-3xl bg-white shadow-[0_15px_40px_rgba(15,23,42,0.14)] border border-slate-100 py-3 sm:py-3.5 px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-2 md:divide-x md:divide-slate-100">
+          {/* Stat 1: 1,200+ Students */}
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            whileHover={reducedMotion ? undefined : { y: -3, scale: 1.015 }}
+            transition={{ duration: 0.34, delay: 0.08, ease: 'easeOut' }}
+            className="flex items-center gap-3 md:px-3"
+          >
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#059669]/10 text-[#059669]">
+              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6" />
+            </div>
+            <div>
+              <div className="text-lg sm:text-xl xl:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                <span data-count="1200" data-suffix="+" className="text-[#059669]">1,200+</span>
+              </div>
+              <div className="text-[11px] sm:text-xs xl:text-sm font-semibold text-slate-500">
+                Enrolled Students
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Stat 2: 40+ Qualified Teachers */}
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            whileHover={reducedMotion ? undefined : { y: -3, scale: 1.015 }}
+            transition={{ duration: 0.34, delay: 0.16, ease: 'easeOut' }}
+            className="flex items-center gap-3 md:px-3"
+          >
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#F59E0B]/10 text-[#F59E0B]">
+              <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
+            </div>
+            <div>
+              <div className="text-lg sm:text-xl xl:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                <span data-count="40" data-suffix="+" className="text-[#F59E0B]">40+</span>
+              </div>
+              <div className="text-[11px] sm:text-xs xl:text-sm font-semibold text-slate-500">
+                Qualified Faculty
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Stat 3: 100% Commitment to Excellence */}
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            whileHover={reducedMotion ? undefined : { y: -3, scale: 1.015 }}
+            transition={{ duration: 0.34, delay: 0.24, ease: 'easeOut' }}
+            className="flex items-center gap-3 md:px-3"
+          >
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#059669]/10 text-[#059669]">
+              <Trophy className="h-5 w-5 sm:h-6 sm:w-6" />
+            </div>
+            <div>
+              <div className="text-lg sm:text-xl xl:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                <span data-count="100" data-suffix="%" className="text-[#059669]">100%</span>
+              </div>
+              <div className="text-[11px] sm:text-xs xl:text-sm font-semibold text-slate-500">
+                Excellence Pass Rate
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Stat 4: STEM Innovation & Leadership */}
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            whileHover={reducedMotion ? undefined : { y: -3, scale: 1.015 }}
+            transition={{ duration: 0.34, delay: 0.32, ease: 'easeOut' }}
+            className="flex items-center gap-3 md:px-3"
+          >
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#F59E0B]/10 text-[#F59E0B]">
+              <FlaskConical className="h-5 w-5 sm:h-6 sm:w-6" />
+            </div>
+            <div>
+              <div className="text-lg sm:text-xl xl:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                <span className="text-[#F59E0B]">STEM</span>
+              </div>
+              <div className="text-[11px] sm:text-xs xl:text-sm font-semibold text-slate-500">
+                Innovation & Labs
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
   );
-};
+}
 
 export default Hero;

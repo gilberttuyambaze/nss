@@ -5,12 +5,13 @@ import {
   User,
   onAuthStateChanged,
   reauthenticateWithCredential,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updatePassword,
   updateProfile,
 } from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { auth, db } from '@/firebase'
 import { AccessProfile, Permission, Role } from '@/loginpage/types'
 import { buildAccessProfile, hasAllPermissions as accessHasAllPermissions, hasAnyPermission as accessHasAnyPermission, hasPermission as accessHasPermission, rolePermissions } from '@/loginpage/lib/rbac'
@@ -37,6 +38,7 @@ interface AuthContextType {
     currentPassword?: string
     newPassword?: string
   }) => Promise<void>
+  requestPasswordReset: (email?: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -119,28 +121,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ? (snapshot.data() as Partial<AccessProfile> & { role?: Role })
         : ((await findAccessProfileByEmail(nextUser.email ?? '')) as Partial<AccessProfile> & { role?: Role } | null)
 
-      if (!data) {
-        return fallbackProfile
-      }
-
-      const role = data.role && data.role in rolePermissions ? data.role : fallbackProfile.role
-      return {
-        email: nextUser.email ?? data.email ?? null,
-        displayName: data.displayName || data.fullName || fallbackProfile.displayName,
-        fullName: data.fullName || data.displayName || fallbackProfile.fullName,
+      const role = data?.role && data.role in rolePermissions ? data.role : fallbackProfile.role
+      const resolvedProfile: AccessProfile = {
+        email: nextUser.email ?? data?.email ?? null,
+        displayName: data?.displayName || data?.fullName || fallbackProfile.displayName,
+        fullName: data?.fullName || data?.displayName || fallbackProfile.fullName,
         role,
-        permissions: Array.isArray(data.permissions) && data.permissions.length > 0 ? data.permissions : rolePermissions[role],
-        department: data.department || fallbackProfile.department,
-        status: data.status || fallbackProfile.status,
-        isGhost: Boolean(data.isGhost ?? fallbackProfile.isGhost),
-        isProtected: Boolean(data.isProtected ?? fallbackProfile.isProtected),
-        linkedStudentIds: Array.isArray((data as AccessProfile).linkedStudentIds)
+        permissions: Array.isArray(data?.permissions) && data.permissions.length > 0 ? data.permissions : rolePermissions[role],
+        department: data?.department || fallbackProfile.department,
+        status: data?.status || fallbackProfile.status,
+        isGhost: Boolean(data?.isGhost ?? fallbackProfile.isGhost),
+        isProtected: Boolean(data?.isProtected ?? fallbackProfile.isProtected),
+        linkedStudentIds: Array.isArray((data as AccessProfile)?.linkedStudentIds)
           ? (data as AccessProfile).linkedStudentIds
           : fallbackProfile.linkedStudentIds,
-        linkedStudentNames: Array.isArray((data as AccessProfile).linkedStudentNames)
+        linkedStudentNames: Array.isArray((data as AccessProfile)?.linkedStudentNames)
           ? (data as AccessProfile).linkedStudentNames
           : fallbackProfile.linkedStudentNames,
       }
+
+      // Auto-provision or heal access_profiles/{nextUser.uid} document in Firestore so security rules succeed immediately
+      if (!snapshot.exists()) {
+        try {
+          const cleanDoc = Object.fromEntries(
+            Object.entries(resolvedProfile).filter(([, v]) => v !== undefined)
+          )
+          await setDoc(profileRef, cleanDoc, { merge: true })
+        } catch (provisionError) {
+          console.warn('Auto-provisioning access profile in Firestore notice:', provisionError)
+        }
+      }
+
+      return resolvedProfile
     } catch (error) {
       console.error('Failed to load access profile from Firestore:', error)
       return fallbackProfile
@@ -210,6 +222,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
+  const requestPasswordReset = async (email?: string) => {
+    const resetEmail = (email || auth.currentUser?.email || '').trim()
+    if (!resetEmail) {
+      throw new Error('Enter the email address for the account you want to reset.')
+    }
+    await sendPasswordResetEmail(auth, resetEmail)
+  }
+
   const normalizedEmail = accessProfile.email?.toLowerCase() ?? ''
   const isAdmin =
     !!normalizedEmail &&
@@ -235,6 +255,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     hasRole,
     refreshAccessProfile,
     updateOwnAuthProfile,
+    requestPasswordReset,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

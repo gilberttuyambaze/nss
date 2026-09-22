@@ -11,10 +11,13 @@ export default defineConfig(({ command, mode }) => {
   process.env.GROQ_BASE_URL = env.GROQ_BASE_URL || process.env.GROQ_BASE_URL;
   process.env.OPENAI_API_KEY = env.OPENAI_API_KEY || process.env.OPENAI_API_KEY;
   process.env.OPENAI_MODEL = env.OPENAI_MODEL || process.env.OPENAI_MODEL;
-  process.env.RESEND_API_KEY = env.RESEND_API_KEY || process.env.RESEND_API_KEY;
-  process.env.RESEND_FROM_EMAIL = env.RESEND_FROM_EMAIL || process.env.RESEND_FROM_EMAIL;
-  process.env.RESEND_REPLY_TO = env.RESEND_REPLY_TO || process.env.RESEND_REPLY_TO;
-  process.env.RESEND_SCHOOL_NAME = env.RESEND_SCHOOL_NAME || process.env.RESEND_SCHOOL_NAME;
+  process.env.OPENROUTER_API_KEY = env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_BASE_URL = env.OPENROUTER_BASE_URL || process.env.OPENROUTER_BASE_URL;
+  process.env.OPENROUTER_MODEL = env.OPENROUTER_MODEL || process.env.OPENROUTER_MODEL;
+  process.env.BREVO_API_KEY = env.BREVO_API_KEY || process.env.BREVO_API_KEY;
+  process.env.BREVO_FROM_EMAIL = env.BREVO_FROM_EMAIL || process.env.BREVO_FROM_EMAIL;
+  process.env.BREVO_FROM_NAME = env.BREVO_FROM_NAME || process.env.BREVO_FROM_NAME;
+  process.env.BREVO_SCHOOL_NAME = env.BREVO_SCHOOL_NAME || process.env.BREVO_SCHOOL_NAME;
 
   const devPlugins =
     command === "serve"
@@ -43,6 +46,18 @@ export default defineConfig(({ command, mode }) => {
                 });
                 const buffer = Buffer.from(await response.arrayBuffer());
                 res.end(buffer);
+              });
+              server.middlewares.use("/api/analytics-geo", async (req, res) => {
+                const { handleAnalyticsGeoRequest } = await import("./server/analytics-geo.js");
+                const url = new URL(req.url || "/api/analytics-geo", "http://localhost");
+                const request = new Request(url.toString(), {
+                  method: req.method,
+                  headers: req.headers as HeadersInit,
+                });
+                const response = await handleAnalyticsGeoRequest(request);
+                res.statusCode = response.status;
+                response.headers.forEach((value, key) => res.setHeader(key, value));
+                res.end(Buffer.from(await response.arrayBuffer()));
               });
               server.middlewares.use("/api/public-ai", async (req, res) => {
                 const { handlePublicAiRequest } = await import("./server/public-ai.js");
@@ -104,6 +119,29 @@ export default defineConfig(({ command, mode }) => {
                 response.headers.forEach((value, key) => res.setHeader(key, value));
                 const buffer = Buffer.from(await response.arrayBuffer());
                 res.end(buffer);
+              });
+              server.middlewares.use("/api/library-email", async (req, res) => {
+                const { handleLibraryEmailRequest } = await import("./server/library-email.js");
+                const url = new URL(req.url || "/api/library-email", "http://localhost");
+                const request = new Request(url.toString(), {
+                  method: req.method,
+                  headers: req.headers as HeadersInit,
+                  body:
+                    req.method && req.method !== "GET" && req.method !== "HEAD"
+                      ? req
+                      : undefined,
+                  duplex: "half",
+                } as RequestInit);
+
+                const response = await handleLibraryEmailRequest(request);
+                res.statusCode = response.status;
+                response.headers.forEach((value, key) => res.setHeader(key, value));
+                const buffer = Buffer.from(await response.arrayBuffer());
+                res.end(buffer);
+              });
+              server.middlewares.use("/api/nss-document-vault", async (req, res) => {
+                const { handleDocumentVaultStream } = await import("./server/document-vault.js");
+                await handleDocumentVaultStream(req, res);
               });
 
             },

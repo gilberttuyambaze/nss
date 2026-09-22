@@ -22,9 +22,9 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
   const [selectedStudentId, setSelectedStudentId] = useState('')
   const [parentRelationshipType, setParentRelationshipType] = useState<ParentRelationshipType>('mother')
   const fieldClassName =
-    'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 focus-visible:ring-cyan-400/60 focus-visible:ring-offset-slate-950'
+    'rounded-xl border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus-visible:ring-blue-600'
   const outlineButtonClassName =
-    'border-slate-600 bg-slate-900/80 text-slate-100 hover:border-cyan-400/40 hover:bg-slate-800 hover:text-white'
+    'rounded-xl border-slate-300 bg-white text-xs text-slate-700 hover:border-blue-400 hover:bg-slate-50 hover:text-slate-900 shadow-xs'
   const isParentInvite = role === 'Parent' || role === 'ParentLeader'
 
   useEffect(() => {
@@ -111,14 +111,14 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
     setMessage('')
 
     try {
-      const selectedStudent = selectableStudents.find((student) => student.id === selectedStudentId)
+      const selectedStudent = isParentInvite ? selectableStudents.find((student) => student.id === selectedStudentId) : undefined
       const invite = await createInvite({
         email: email.trim().toLowerCase(),
         role,
-        invitedBy: accessProfile.displayName,
+        invitedBy: accessProfile.displayName || user.displayName || user.email?.split('@')[0] || 'Administrator',
         invitedByUid: user.uid,
-        invitedByRole: accessProfile.role,
-        invitedByEmail: accessProfile.email,
+        invitedByRole: accessProfile.role || 'SuperAdmin',
+        invitedByEmail: accessProfile.email || user.email,
         origin: window.location.origin,
         relatedStudentId: selectedStudent?.id,
         relatedStudentName: selectedStudent
@@ -150,7 +150,7 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
     <Card title="One-Time Invite Signup" description={`Live role-based invitations for ${accessProfile.role}.`}>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="invite-email">Email</Label>
+          <Label htmlFor="invite-email" className="text-xs font-bold text-slate-700">Email</Label>
           <Input
             id="invite-email"
             value={email}
@@ -160,17 +160,17 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="invite-role">Role</Label>
+          <Label htmlFor="invite-role" className="text-xs font-bold text-slate-700">Role</Label>
           <Select value={role} onValueChange={(value: Role) => setRole(value)}>
             <SelectTrigger id="invite-role" className={fieldClassName}>
               <SelectValue placeholder="Select role" />
             </SelectTrigger>
-            <SelectContent className="border-slate-700 bg-slate-950 text-slate-100">
+            <SelectContent className="border-slate-200 bg-white text-slate-900">
               {inviteRoles.map((inviteRole) => (
                 <SelectItem
                   key={inviteRole}
                   value={inviteRole}
-                  className="text-slate-100 focus:bg-slate-800 focus:text-white"
+                  className="text-slate-900 focus:bg-blue-50 focus:text-blue-700"
                 >
                   {inviteRole}
                 </SelectItem>
@@ -183,7 +183,7 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
       {isParentInvite ? (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="invite-student">Linked Student</Label>
+            <Label htmlFor="invite-student" className="text-xs font-bold text-slate-700">Linked Student</Label>
             <Select value={selectedStudentId} onValueChange={setSelectedStudentId}>
               <SelectTrigger
                 id="invite-student"
@@ -192,12 +192,12 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
               >
                 <SelectValue placeholder="Select student" />
               </SelectTrigger>
-              <SelectContent className="border-slate-700 bg-slate-950 text-slate-100">
+              <SelectContent className="border-slate-200 bg-white text-slate-900">
                 {selectableStudents.map((student) => (
                   <SelectItem
                     key={student.id}
                     value={student.id}
-                    className="text-slate-100 focus:bg-slate-800 focus:text-white"
+                    className="text-slate-900 focus:bg-blue-50 focus:text-blue-700"
                   >
                     {student.first_name} {student.last_name}
                   </SelectItem>
@@ -205,14 +205,14 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
               </SelectContent>
             </Select>
             {accessProfile.role === 'Student' && !inviterStudentRecord ? (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-amber-700 font-medium">
                 Your signed-in email must match a student record before you can invite a parent.
               </p>
             ) : null}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="parent-relationship">Parent Type</Label>
+            <Label htmlFor="parent-relationship" className="text-xs font-bold text-slate-700">Parent Type</Label>
             <Select
               value={parentRelationshipType}
               onValueChange={(value: ParentRelationshipType) => setParentRelationshipType(value)}
@@ -220,14 +220,14 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
               <SelectTrigger id="parent-relationship" className={fieldClassName}>
                 <SelectValue placeholder="Select relationship" />
               </SelectTrigger>
-              <SelectContent className="border-slate-700 bg-slate-950 text-slate-100">
-                <SelectItem value="mother" className="text-slate-100 focus:bg-slate-800 focus:text-white">
+              <SelectContent className="border-slate-200 bg-white text-slate-900">
+                <SelectItem value="mother" className="text-slate-900 focus:bg-blue-50 focus:text-blue-700">
                   Mother
                 </SelectItem>
-                <SelectItem value="father" className="text-slate-100 focus:bg-slate-800 focus:text-white">
+                <SelectItem value="father" className="text-slate-900 focus:bg-blue-50 focus:text-blue-700">
                   Father
                 </SelectItem>
-                <SelectItem value="relative" className="text-slate-100 focus:bg-slate-800 focus:text-white">
+                <SelectItem value="relative" className="text-slate-900 focus:bg-blue-50 focus:text-blue-700">
                   Relative
                 </SelectItem>
               </SelectContent>
@@ -237,37 +237,36 @@ export function InviteForm({ onCreated }: { onCreated: () => Promise<void> | voi
       ) : null}
 
       <Button
-        className="mt-4 bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+        className="mt-4 rounded-xl bg-nss-navy hover:bg-nss-blue text-white font-bold text-xs shadow-xs"
         onClick={handleSendInvite}
         disabled={loading || inviteRoles.length === 0}
       >
-        {loading ? 'Creating Invite...' : 'Create Invite'}
+        {loading ? 'Generating Onboarding Link...' : 'Generate Onboarding Invitation'}
       </Button>
       {inviteRoles.length === 0 ? (
-        <p className="mt-3 text-sm text-amber-300">Your role does not have invitation permissions.</p>
+        <p className="mt-3 text-xs text-amber-700">Your role lacks invitation issuing privileges.</p>
       ) : null}
-      {message ? <p className="mt-3 text-sm text-cyan-200">{message}</p> : null}
+      {message ? <p className="mt-3 text-xs text-emerald-700 font-semibold">{message}</p> : null}
       {createdInvite?.signupUrl ? (
-        <div className="mt-4 space-y-3 rounded-2xl border border-cyan-400/20 bg-slate-950/40 p-4">
-          <p className="text-sm font-medium text-white">Invite link</p>
+        <div className="mt-4 space-y-3 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
+          <p className="text-xs font-bold uppercase tracking-wider text-blue-700">Generated Onboarding Link</p>
           <Input value={createdInvite.signupUrl} readOnly className={fieldClassName} />
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5">
             <Button
               type="button"
-              variant="secondary"
-              className="bg-cyan-500/15 text-cyan-100 hover:bg-cyan-500/25 hover:text-white"
+              className="rounded-xl bg-nss-navy text-white hover:bg-nss-blue text-xs font-semibold shadow-xs"
               onClick={async () => {
                 await navigator.clipboard.writeText(createdInvite.signupUrl || '')
                 setMessage(`Invite created for ${createdInvite.email}. Link copied to clipboard.`)
               }}
             >
-              Copy Link
+              Copy Invitation Link
             </Button>
             <Button type="button" variant="outline" className={outlineButtonClassName} asChild>
               <a
                 href={`mailto:${createdInvite.email}?subject=${encodeURIComponent('Nyagatare Secondary School account invitation')}&body=${encodeURIComponent(`You have been invited to join the NSS system as ${createdInvite.role}.${createdInvite.relatedStudentName ? `\n\nLinked student: ${createdInvite.relatedStudentName}` : ''}${createdInvite.parentRelationshipType ? `\nRelationship: ${createdInvite.parentRelationshipType}` : ''}\n\nCreate your account here:\n${createdInvite.signupUrl}`)}`}
               >
-                Open Email Draft
+                Send Email Draft
               </a>
             </Button>
           </div>

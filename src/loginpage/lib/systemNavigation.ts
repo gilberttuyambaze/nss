@@ -1,4 +1,4 @@
-import { BookOpen, BrainCircuit, CreditCard, FileText, Home, LayoutDashboard, Shield, UserCog, UserPlus, Users } from 'lucide-react'
+import { BarChart3, BookOpen, BrainCircuit, CreditCard, FileText, Home, LayoutDashboard, Map, MessageSquare, Shield, UserCog, UserPlus, Users } from 'lucide-react'
 import { requireAnyRole, requirePermission } from './authMiddleware'
 import { AccessProfile, Permission, Role } from '../types'
 
@@ -97,6 +97,34 @@ export const systemNavItems: SystemNavItem[] = [
     icon: FileText,
     detail: 'Coordinate publishing, updates, and subscriber visibility.',
     roles: ['SuperAdmin', 'Headmaster', 'ContentManager', 'DOS', 'DOD', 'HOD'],
+  },
+  {
+    label: 'Testimonials',
+    to: '/system/testimonials',
+    icon: MessageSquare,
+    detail: 'Review and moderate community testimonials before they appear on the public website.',
+    roles: ['SuperAdmin', 'Headmaster', 'ContentManager', 'DOS'],
+  },
+  {
+    label: 'Feedback',
+    to: '/system/feedback',
+    icon: MessageSquare,
+    detail: 'Review community feedback and decide which responses to make public.',
+    roles: ['SuperAdmin', 'Headmaster', 'ContentManager', 'DOS'],
+  },
+  {
+    label: 'Analytics',
+    to: '/system/analytics',
+    icon: BarChart3,
+    detail: 'Platform engagement, moderation queues, admission funnel, and community activity overview.',
+    roles: ['SuperAdmin', 'Headmaster', 'ContentManager', 'DOS'],
+  },
+  {
+    label: 'Campus Map',
+    to: '/system/campus-map',
+    icon: Map,
+    detail: 'Manage published campus facilities and real GeoJSON boundaries.',
+    roles: ['SuperAdmin', 'Headmaster', 'ContentManager'],
   },
   {
     label: 'Discipline',

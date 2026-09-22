@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { TimetableEntry } from '@/types/database'
+import { Calendar, Clock, BookOpen, User } from 'lucide-react'
 
 type TimetablePanelProps = {
   entries: TimetableEntry[]
@@ -36,48 +37,58 @@ export function TimetablePanel({
     }, {})
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="text-lg font-semibold text-white">{title}</h3>
-        <p className="mt-2 text-sm text-slate-400">{description}</p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Clock className="h-4 w-4 text-blue-600" />
+            {title}
+          </h3>
+          <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+        </div>
       </div>
 
       {!entries.length ? (
-        <div className="rounded-3xl border border-dashed border-slate-700 bg-slate-950/50 p-6 text-sm text-slate-400">
+        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center text-xs text-slate-500">
           {emptyMessage}
         </div>
       ) : null}
 
-      {Object.entries(groups).map(([group, groupEntries]) => (
-        <div key={group} className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h4 className="text-base font-semibold text-white">{group}</h4>
-            <Badge className="bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/15">{groupEntries.length} periods</Badge>
+      <div className="space-y-4">
+        {Object.entries(groups).map(([group, groupEntries]) => (
+          <div key={group} className="rounded-2xl md:rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-blue-600" />
+                {group}
+              </h4>
+              <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-xs">
+                {groupEntries.length} Scheduled Periods
+              </Badge>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {groupEntries.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition-all hover:bg-white hover:border-blue-300 hover:shadow-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-lg bg-blue-100/80 px-2 py-0.5 font-mono text-[11px] font-bold text-blue-700">
+                      Period {entry.period_number}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500">{entry.class_name}</span>
+                  </div>
+                  <p className="mt-2 text-sm font-bold text-slate-900 truncate">{entry.subject_name}</p>
+                  <p className="mt-1 flex items-center text-xs text-slate-500">
+                    <User className="mr-1.5 h-3 w-3 text-slate-400 shrink-0" />
+                    <span className="truncate">{entry.teacher_name}</span>
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="mt-4 space-y-3">
-            {groupEntries.map((entry) => (
-              <div key={entry.id} className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-950/70 p-4 md:grid-cols-[0.4fr,1fr,1fr,1fr]">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Period</p>
-                  <p className="mt-1 font-semibold text-white">{entry.period_number}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Subject</p>
-                  <p className="mt-1 text-slate-200">{entry.subject_name}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Teacher</p>
-                  <p className="mt-1 text-slate-200">{entry.teacher_name}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Class</p>
-                  <p className="mt-1 text-slate-200">{entry.class_name}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }

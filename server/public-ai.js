@@ -1,4 +1,5 @@
-const DEFAULT_MODEL = process.env.GROQ_MODEL || process.env.OPENAI_MODEL || 'llama-3.1-8b-instant'
+import { getAiProviderConfigs, getProviderHeaders } from './ai-providers.js'
+
 const REQUEST_TIMEOUT_MS = 8000
 
 function jsonResponse(body, status = 200) {
@@ -8,28 +9,6 @@ function jsonResponse(body, status = 200) {
       'Content-Type': 'application/json',
     },
   })
-}
-
-function getProviderConfig() {
-  if (process.env.GROQ_API_KEY) {
-    return {
-      apiKey: process.env.GROQ_API_KEY,
-      baseUrl: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
-      provider: 'groq',
-      model: process.env.GROQ_MODEL || DEFAULT_MODEL,
-    }
-  }
-
-  if (process.env.OPENAI_API_KEY) {
-    return {
-      apiKey: process.env.OPENAI_API_KEY,
-      baseUrl: 'https://api.openai.com/v1',
-      provider: 'openai',
-      model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
-    }
-  }
-
-  return null
 }
 
 function stringifyJson(value) {
@@ -57,7 +36,46 @@ function extractJsonObject(rawText) {
   }
 }
 
-function buildPublicAssistantInstructions({ visitor, publicContext, pagePath }) {
+function normaliseModelReply(rawText) {
+  const raw = String(rawText || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+  const parsed = extractJsonObject(raw)
+  if (typeof parsed?.reply === 'string' && parsed.reply.trim()) return parsed.reply.trim()
+
+  // Recover a legacy or interrupted JSON-shaped reply without leaking the
+  // envelope to students. New prompts below request Markdown, not JSON.
+  if (/^\{\s*"reply"\s*:\s*"/.test(raw)) {
+    return raw
+      .replace(/^\{\s*"reply"\s*:\s*"/, '')
+      .replace(/",?\s*"summary"\s*:\s*"[\s\S]*$/, '')
+      .replace(/"\s*\}$/, '')
+      .replace(/\\n/g, '\n')
+      .replace(/\\"/g, '"')
+      .trim()
+  }
+
+  return raw
+}
+
+function buildPublicAssistantInstructions({ visitor, publicContext, pagePath, assistantType }) {
+  if (assistantType === 'library_tutor') {
+    return [
+      'You are the NSS Digital Library Socratic Study Tutor for Nyagatare Secondary School in Rwanda.',
+      'Give a clear, rigorous and encouraging answer for a secondary-school learner.',
+      'Use the supplied library and curriculum context. Do not invent book passages, page numbers, marks, or NESA requirements.',
+      'Explain concepts step by step where useful, using formulas or worked reasoning for science and mathematics.',
+      'If the context does not establish a fact, say what the learner should check in the relevant textbook, lab guide, syllabus, or past paper.',
+      'Respect the requested response language whenever one is provided.',
+      'Return clean Markdown only — never JSON, HTML, or a source footer.',
+      'Use a short direct answer, then clear ## headings and concise numbered steps.',
+      'Use a Markdown table only when comparing 2–4 related ideas.',
+      'Never use LaTeX syntax such as \\( ... \\), \\mathbf, \\text, or \\frac. Write plain, readable notation instead: Fnet = m × a; a = Fnet / m; m/s².',
+      'Put each important formula in a fenced ```formula block. Explain every symbol and include one short, realistic worked example for mathematics or physics questions.',
+      'For every science answer, start with a friendly one-sentence explanation before technical detail.',
+      '',
+      `Library context: ${stringifyJson(publicContext)}`,
+    ].join('\n')
+  }
+
   return [
     'You are Tuyambaze Gilbert, a public website assistant for Nyagatare Secondary School in Rwanda.',
     'Your short display name is GILBERT.',
@@ -70,8 +88,7 @@ function buildPublicAssistantInstructions({ visitor, publicContext, pagePath }) 
     'If you are unsure, say so plainly instead of inventing facts.',
     'Prefer helpful website guidance: admissions, events, blog/news, board/governance, contact, digital portals, and general school information.',
     'When answering, speak as the assistant of the public NSS website, not as an internal admin tool.',
-    'After reasoning, respond as strict JSON with this shape only:',
-    '{"reply":"short helpful answer","summary":"1-2 sentence conversation summary for staff review"}',
+    'Return readable Markdown only — never JSON, HTML, or internal analysis.',
     '',
     `Current public page: ${pagePath || '/'}`,
     `Visitor details: ${stringifyJson(visitor)}`,
@@ -79,11 +96,30 @@ function buildPublicAssistantInstructions({ visitor, publicContext, pagePath }) 
   ].join('\n')
 }
 
-async function callPublicAi({ history, message, visitor, publicContext, pagePath }) {
-  const providerConfig = getProviderConfig()
+function buildPublicFallback(message, publicContext = {}) {
+  const question = String(message || '').trim()
+  const lowered = question.toLowerCase()
+  const events = Array.isArray(publicContext.events) ? publicContext.events.slice(0, 3) : []
 
-  if (!providerConfig) {
-    return jsonResponse({ error: 'Missing GROQ_API_KEY or OPENAI_API_KEY on the server.' }, 500)
+  if (lowered.includes('apply') || lowered.includes('admission') || lowered.includes('enrol')) {
+    return 'Welcome to Nyagatare Secondary School. For admissions, open the Admissions section of this website to review the current requirements and application guidance. If you need help with a specific step, tell me what you are trying to complete.'
+  }
+  if (lowered.includes('event') && events.length) {
+    return `Welcome. The website currently lists ${events.map((event) => String(event.title || 'an upcoming school event')).join(', ')}. Open Events for dates, locations, and attendance details.`
+  }
+  if (lowered.includes('contact') || lowered.includes('location') || lowered.includes('where')) {
+    return 'Nyagatare Secondary School is in Nyagatare District, Eastern Province, Rwanda. You can use the Contact section of this website for the official school contact details and directions.'
+  }
+  if (lowered.includes('develop') || lowered.includes('gilbert')) {
+    return 'Welcome. This public website credits Gilbert TUYAMBAZE as its developer. You can also ask me about admissions, events, school news, governance, or how to find a service on this website.'
+  }
+  return `Welcome to Nyagatare Secondary School. I received your question about “${question.slice(0, 110)}”. I can help you find public information about admissions, events, news, governance, contacts, and school services. Please ask a little more specifically if you need a particular page or requirement.`
+}
+
+async function callPublicAi({ history, message, visitor, publicContext, pagePath, assistantType = 'public_guide' }) {
+  const providerConfigs = getAiProviderConfigs()
+  if (!providerConfigs.length) {
+    return jsonResponse({ id: null, reply: buildPublicFallback(message, publicContext), summary: `Visitor asked about ${message.slice(0, 120)}`, fallback: true })
   }
 
   const normalizedHistory = Array.isArray(history)
@@ -94,21 +130,18 @@ async function callPublicAi({ history, message, visitor, publicContext, pagePath
         .join('\n')
     : ''
 
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-
-  let data
-  let response
-
-  try {
-    const payload = {
-      model: providerConfig.model,
+  for (const providerConfig of providerConfigs) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    try {
+      const payload = {
+        model: providerConfig.model,
       temperature: 0.2,
-      max_tokens: 260,
+      max_tokens: assistantType === 'library_tutor' ? 700 : 320,
       messages: [
         {
           role: 'system',
-          content: buildPublicAssistantInstructions({ visitor, publicContext, pagePath }),
+          content: buildPublicAssistantInstructions({ visitor, publicContext, pagePath, assistantType }),
         },
         ...(normalizedHistory
           ? [
@@ -125,69 +158,28 @@ async function callPublicAi({ history, message, visitor, publicContext, pagePath
       ],
     }
 
-    response = await fetch(`${providerConfig.baseUrl}/chat/completions`, {
+      const response = await fetch(`${providerConfig.baseUrl}/chat/completions`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${providerConfig.apiKey}`,
-      },
+      headers: getProviderHeaders(providerConfig),
       body: JSON.stringify(payload),
       signal: controller.signal,
     })
 
-    data = await response.json()
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      return jsonResponse(
-        {
-          error: 'GILBERT took too long to respond. Please try again in a moment.',
-          provider: providerConfig.provider,
-        },
-        504
-      )
+      const data = await response.json().catch(() => null)
+      if (!response.ok) continue
+      const outputText = data?.choices?.[0]?.message?.content || data?.output_text || ''
+      if (!outputText.trim()) continue
+      const reply = normaliseModelReply(outputText)
+      const summary = `Visitor asked about ${message.slice(0, 120)}`
+      return jsonResponse({ id: data.id || data?.choices?.[0]?.message?.id || null, reply, summary, provider: providerConfig.provider, assistantType })
+    } catch {
+      // Try the next configured provider without exposing provider failures.
+    } finally {
+      clearTimeout(timeout)
     }
-
-    return jsonResponse(
-      {
-        error: error instanceof Error ? error.message : 'AI request failed.',
-        provider: providerConfig.provider,
-      },
-      500
-    )
-  } finally {
-    clearTimeout(timeout)
   }
 
-  if (!response.ok) {
-    return jsonResponse(
-      {
-        error: data?.error?.message || 'AI request failed.',
-        provider: providerConfig.provider,
-        details: data,
-      },
-      response.status
-    )
-  }
-
-  const outputText =
-    data?.choices?.[0]?.message?.content ||
-    data?.output_text ||
-    ''
-  const parsed = extractJsonObject(outputText)
-  const reply =
-    typeof parsed?.reply === 'string' && parsed.reply.trim()
-      ? parsed.reply.trim()
-      : outputText || 'I can help with public Nyagatare Secondary School information.'
-  const summary =
-    typeof parsed?.summary === 'string' && parsed.summary.trim()
-      ? parsed.summary.trim()
-      : `Visitor asked about ${message.slice(0, 120)}`
-
-  return jsonResponse({
-    id: data.id || data?.choices?.[0]?.message?.id || null,
-    reply,
-    summary,
-  })
+  return jsonResponse({ id: null, reply: buildPublicFallback(message, publicContext), summary: `Visitor asked about ${message.slice(0, 120)}`, fallback: true })
 }
 
 export async function handlePublicAiRequest(request) {
@@ -202,16 +194,13 @@ export async function handlePublicAiRequest(request) {
     const publicContext = body?.publicContext || {}
     const history = Array.isArray(body?.history) ? body.history : []
     const pagePath = typeof body?.pagePath === 'string' ? body.pagePath : '/'
+    const assistantType = body?.assistantType === 'library_tutor' ? 'library_tutor' : 'public_guide'
 
     if (!message) {
       return jsonResponse({ error: 'Message is required.' }, 400)
     }
 
-    if (!visitor?.name || !visitor?.email) {
-      return jsonResponse({ error: 'Visitor name and email are required.' }, 400)
-    }
-
-    return await callPublicAi({ history, message, visitor, publicContext, pagePath })
+    return await callPublicAi({ history, message, visitor: { name: visitor?.name || 'Website visitor', email: visitor?.email || '' }, publicContext, pagePath, assistantType })
   } catch (error) {
     return jsonResponse(
       {

@@ -19,9 +19,9 @@ export default function InvitePage() {
 
   const manageableRoles = useMemo(() => getInvitableRoles(accessProfile.role), [accessProfile.role])
   const fieldClassName =
-    'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 focus-visible:ring-cyan-400/60 focus-visible:ring-offset-slate-950'
+    'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 focus-visible:ring-nss-blue focus-visible:ring-offset-slate-950'
   const outlineButtonClassName =
-    'border-slate-600 bg-slate-900/80 text-slate-100 hover:border-cyan-400/40 hover:bg-slate-800 hover:text-white'
+    'border-slate-700 bg-slate-900/80 text-slate-100 hover:border-nss-blue/50 hover:bg-slate-800 hover:text-white'
 
   const loadInvites = useCallback(async () => {
     setLoading(true)
@@ -104,7 +104,7 @@ export default function InvitePage() {
     <div className="space-y-6">
       <InviteForm onCreated={loadInvites} />
       <Card title="Pending Invite Ledger" description="Live invitation records stored in Firestore.">
-        {actionMessage ? <p className="mb-4 text-sm text-cyan-200">{actionMessage}</p> : null}
+        {actionMessage ? <p className="mb-4 text-sm text-blue-300">{actionMessage}</p> : null}
         {loading ? <p className="mb-4 text-sm text-slate-400">Loading invites...</p> : null}
         <div className="space-y-4">
           {inviteList.map((invite) => (
@@ -122,10 +122,10 @@ export default function InvitePage() {
                       {invite.parentRelationshipType ? ` · ${invite.parentRelationshipType}` : ''}
                     </p>
                   ) : null}
-                  {invite.signupUrl ? <p className="mt-1 break-all text-xs text-cyan-300">{invite.signupUrl}</p> : null}
+                  {invite.signupUrl ? <p className="mt-1 break-all text-xs text-blue-300">{invite.signupUrl}</p> : null}
                 </div>
                 <div className="space-y-3">
-                  <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">{invite.status}</Badge>
+                  <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">{invite.status}</Badge>
                   {canManageInvite(invite) ? (
                     <div className="space-y-3 rounded-xl border border-slate-700 bg-slate-950/60 p-3">
                       <div className="space-y-2">

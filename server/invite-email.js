@@ -3,16 +3,9 @@ function jsonResponse(body, status = 200) {
     status,
     headers: {
       'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
     },
   })
-}
-
-function getRequiredEnv(name) {
-  const value = process.env[name]
-  if (!value) {
-    throw new Error(`Missing ${name} on the server.`)
-  }
-  return value
 }
 
 function buildInviteEmail({ schoolName, inviterName, role, signupUrl, expiresAt }) {
@@ -51,10 +44,10 @@ export async function handleInviteEmailRequest(request) {
   }
 
   try {
-    const resendApiKey = getRequiredEnv('RESEND_API_KEY')
-    const from = getRequiredEnv('RESEND_FROM_EMAIL')
-    const replyTo = process.env.RESEND_REPLY_TO || from
-    const schoolName = process.env.RESEND_SCHOOL_NAME || 'Nyagatare Secondary School'
+    const brevoApiKey = process.env.BREVO_API_KEY || process.env.VITE_BREVO_API_KEY
+    const schoolName = process.env.BREVO_SCHOOL_NAME || 'Nyagatare Secondary School'
+    const fromEmail = process.env.BREVO_FROM_EMAIL || 'admissions@nyagataress.edu.rw'
+    const fromName = process.env.BREVO_FROM_NAME || `${schoolName} Portal`
 
     const body = await request.json()
     const email = body?.email?.trim()
@@ -67,44 +60,59 @@ export async function handleInviteEmailRequest(request) {
       return jsonResponse({ error: 'Email payload is incomplete.' }, 400)
     }
 
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        'Content-Type': 'application/json',
-        'Idempotency-Key': body?.inviteId || signupUrl,
-      },
-      body: JSON.stringify({
-        from,
-        to: [email],
-        reply_to: replyTo,
-        subject: `${schoolName}: your ${role} invitation`,
-        html: buildInviteEmail({
-          schoolName,
-          inviterName,
-          role,
-          signupUrl,
-          expiresAt,
-        }),
-      }),
+    const html = buildInviteEmail({
+      schoolName,
+      inviterName,
+      role,
+      signupUrl,
+      expiresAt,
     })
 
-    const data = await response.json()
-
-    if (!response.ok) {
-      return jsonResponse(
-        {
-          error: data?.message || data?.error || 'Resend email request failed.',
-          provider: 'resend',
-          details: data,
+    if (brevoApiKey) {
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': brevoApiKey,
+          'Content-Type': 'application/json',
+          accept: 'application/json',
         },
-        response.status
-      )
+        body: JSON.stringify({
+          sender: {
+            name: fromName,
+            email: fromEmail,
+          },
+          to: [{ email, name: role }],
+          subject: `${schoolName}: your ${role} invitation`,
+          htmlContent: html,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        return jsonResponse(
+          {
+            error: data?.message || data?.error || 'Brevo email request failed.',
+            provider: 'brevo',
+            details: data,
+          },
+          response.status
+        )
+      }
+
+      return jsonResponse({
+        ok: true,
+        provider: 'brevo',
+        id: data?.messageId || null,
+      })
     }
 
+    // Dev simulation
+    console.log(`[Brevo Invite Email Simulated] To: ${email}, Role: ${role}, Link: ${signupUrl}`)
     return jsonResponse({
       ok: true,
-      id: data?.id || null,
+      provider: 'brevo-simulated',
+      simulated: true,
     })
   } catch (error) {
     return jsonResponse(

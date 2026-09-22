@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { OptimisticButton } from '@/components/ui/optimistic-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Loader2 } from 'lucide-react'
 import { BoardMember } from '@/types/database'
 import { createBoardMember, updateBoardMember } from '@/services/firestoreService'
 
@@ -225,10 +225,9 @@ export const BoardMemberForm: React.FC<BoardMemberFormProps> = ({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <OptimisticButton type="submit" pending={loading} pendingLabel="Saving member…">
               {member ? 'Update Member' : 'Add Member'}
-            </Button>
+            </OptimisticButton>
           </div>
         </form>
       </DialogContent>

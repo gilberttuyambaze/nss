@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { OptimisticButton } from '@/components/ui/optimistic-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useAuth } from '@/contexts/AuthContext'
-import { Loader2, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 interface LoginModalProps {
@@ -110,10 +111,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({ open, onOpenChange }) =>
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <OptimisticButton type="submit" pending={loading} pendingLabel="Signing in…">
               Sign In
-            </Button>
+            </OptimisticButton>
           </div>
         </form>
       </DialogContent>

@@ -131,13 +131,13 @@ const blockSizeByPattern: Record<TimetableSubjectRequirement['period_pattern'], 
 }
 
 const classOperationsRoles = ['SuperAdmin', 'Headmaster', 'DOS', 'HOD'] as const
-const fieldClassName = 'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500'
+const fieldClassName = 'rounded-xl border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:ring-blue-600 text-xs'
 
 const createSequenceGroup = (classId: string, day: string, startPeriod: number, subjectId: string) =>
   `${classId}-${day}-${startPeriod}-${subjectId}`
 
 function RuleChip({ text }: { text: string }) {
-  return <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3 text-sm text-slate-200">{text}</div>
+  return <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 text-sm font-medium text-slate-800">{text}</div>
 }
 
 function DiagramBlock({
@@ -150,12 +150,12 @@ function DiagramBlock({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-      <div className="flex items-center gap-2 text-cyan-200">
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 shadow-xs">
+      <div className="flex items-center gap-2 text-blue-700 font-bold">
         {icon}
-        <p className="font-semibold">{title}</p>
+        <p>{title}</p>
       </div>
-      <p className="mt-2 text-slate-300">{children}</p>
+      <p className="mt-2 text-sm leading-relaxed text-slate-600">{children}</p>
     </div>
   )
 }
@@ -184,15 +184,15 @@ function TeacherSettingRow({
   }, [assignmentCount, existing?.max_classes, existing?.max_periods_per_day, existing?.min_periods_per_week])
 
   return (
-    <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+    <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-semibold text-white">{teacher.fullName}</p>
-          <p className="text-sm text-slate-400">{teacher.role} · {assignmentCount} current class-subject assignments</p>
+          <p className="font-bold text-slate-900">{teacher.fullName}</p>
+          <p className="text-sm text-slate-500">{teacher.role} · {assignmentCount} current class-subject assignments</p>
         </div>
         <Button
           type="button"
-          className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+          className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold text-xs"
           disabled={saving}
           onClick={() => void onSave(teacher, { max_classes: maxClasses, max_periods_per_day: maxPeriodsPerDay, min_periods_per_week: minPeriodsPerWeek })}
         >
@@ -201,15 +201,15 @@ function TeacherSettingRow({
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-3">
         <div>
-          <Label htmlFor={`max-classes-${teacher.id}`}>Max Classes</Label>
+          <Label className="text-xs font-semibold text-slate-700" htmlFor={`max-classes-${teacher.id}`}>Max Classes</Label>
           <Input id={`max-classes-${teacher.id}`} type="number" min="1" value={maxClasses} onChange={(event) => setMaxClasses(Number(event.target.value) || 1)} className={fieldClassName} />
         </div>
         <div>
-          <Label htmlFor={`max-periods-${teacher.id}`}>Max Periods / Day</Label>
+          <Label className="text-xs font-semibold text-slate-700" htmlFor={`max-periods-${teacher.id}`}>Max Periods / Day</Label>
           <Input id={`max-periods-${teacher.id}`} type="number" min="1" value={maxPeriodsPerDay} onChange={(event) => setMaxPeriodsPerDay(Number(event.target.value) || 1)} className={fieldClassName} />
         </div>
         <div>
-          <Label htmlFor={`min-periods-${teacher.id}`}>Minimum Periods / Week</Label>
+          <Label className="text-xs font-semibold text-slate-700" htmlFor={`min-periods-${teacher.id}`}>Minimum Periods / Week</Label>
           <Input id={`min-periods-${teacher.id}`} type="number" min="0" value={minPeriodsPerWeek} onChange={(event) => setMinPeriodsPerWeek(Number(event.target.value) || 0)} className={fieldClassName} />
         </div>
       </div>
@@ -1042,7 +1042,7 @@ export default function TimetablePage() {
   if (loading) {
     return (
       <Card title="Timetable Studio" description="Loading timetable structure, class requirements, and generated schedules.">
-        <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-6 text-sm text-slate-300">Loading timetable workspace...</div>
+        <div className="rounded-3xl border border-slate-200 bg-slate-50/70 p-6 text-sm text-slate-600">Loading timetable workspace...</div>
       </Card>
     )
   }
@@ -1051,52 +1051,53 @@ export default function TimetablePage() {
     <div className="space-y-6">
       <Card title="Timetable Studio" description="Conflict-aware timetable generation for DOS, leadership, and timetable oversight roles.">
         <div className="grid gap-4 xl:grid-cols-4">
-          <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-            <p className="text-sm uppercase tracking-[0.25em] text-cyan-300">Coverage</p>
-            <p className="mt-3 text-3xl font-bold text-white">{timetableCoverage.completion}%</p>
-            <p className="mt-2 text-sm text-slate-400">{timetableCoverage.totalAssigned} of {timetableCoverage.totalRequired} required periods placed.</p>
+          <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Coverage</p>
+            <p className="mt-2 text-3xl font-extrabold text-slate-900">{timetableCoverage.completion}%</p>
+            <p className="mt-2 text-xs text-slate-600">{timetableCoverage.totalAssigned} of {timetableCoverage.totalRequired} required periods placed.</p>
           </div>
-          <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-            <p className="text-sm uppercase tracking-[0.25em] text-cyan-300">Classes</p>
-            <p className="mt-3 text-3xl font-bold text-white">{data.classes.length}</p>
-            <p className="mt-2 text-sm text-slate-400">Classes and streams currently available for scheduling.</p>
+          <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Classes</p>
+            <p className="mt-2 text-3xl font-extrabold text-slate-900">{data.classes.length}</p>
+            <p className="mt-2 text-xs text-slate-600">Classes and streams currently available for scheduling.</p>
           </div>
-          <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-            <p className="text-sm uppercase tracking-[0.25em] text-cyan-300">Requirements</p>
-            <p className="mt-3 text-3xl font-bold text-white">{data.requirements.length}</p>
-            <p className="mt-2 text-sm text-slate-400">Subject rules saved with Core/Light and Single/Double/Triple setup.</p>
+          <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Requirements</p>
+            <p className="mt-2 text-3xl font-extrabold text-slate-900">{data.requirements.length}</p>
+            <p className="mt-2 text-xs text-slate-600">Subject rules saved with Core/Light and Single/Double/Triple setup.</p>
           </div>
-          <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-            <p className="text-sm uppercase tracking-[0.25em] text-cyan-300">Conflicts</p>
-            <p className="mt-3 text-3xl font-bold text-white">{generationConflicts.length}</p>
-            <p className="mt-2 text-sm text-slate-400">Teacher clashes and uncovered periods from the latest generation run.</p>
+          <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Conflicts</p>
+            <p className="mt-2 text-3xl font-extrabold text-slate-900">{generationConflicts.length}</p>
+            <p className="mt-2 text-xs text-slate-600">Teacher clashes and uncovered periods from latest run.</p>
           </div>
         </div>
-        <div className="mt-4 rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
+        <div className="mt-4 rounded-2xl md:rounded-3xl border border-blue-200 bg-blue-50/60 p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="text-sm uppercase tracking-[0.25em] text-cyan-300">Approval Workflow</p>
-              <h3 className="mt-2 text-lg font-semibold text-white">Only approved timetables are saved</h3>
-              <p className="mt-2 text-sm text-slate-400">
-                Generation now creates a review draft first. DOS, SuperAdmin, Headmaster, and HOD can approve that draft to save it to the database.
+              <p className="text-xs font-bold uppercase tracking-wider text-blue-700">Approval Workflow</p>
+              <h3 className="mt-1 text-lg font-bold text-slate-900">Only approved timetables are saved</h3>
+              <p className="mt-1 text-xs text-slate-600">
+                Generation creates a review draft first. Authorized leadership can approve that draft to publish it into the live database.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Badge className="bg-amber-500/15 text-amber-100 hover:bg-amber-500/15">
+              <Badge className="bg-amber-50 text-amber-700 border border-amber-200 text-xs">
                 {activeDraft ? `Draft status: ${activeDraft.status.replace('_', ' ')}` : 'No saved draft'}
               </Badge>
-              <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">
+              <Badge className="bg-white text-slate-700 border border-slate-200 text-xs shadow-xs">
                 Draft periods: {draftEntries.length}
               </Badge>
-              <Badge className="bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/15">
+              <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-xs">
                 {draftMode ? `${draftMode === 'ai' ? 'AI-assisted' : 'Rule-based'} draft ready` : 'No draft pending'}
               </Badge>
             </div>
           </div>
         </div>
       </Card>
+
       <Tabs defaultValue="setup" className="space-y-4">
-        <TabsList className="flex h-auto flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-2">
+        <TabsList className="flex h-auto flex-wrap gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2">
           <TabsTrigger value="setup">Setup</TabsTrigger>
           <TabsTrigger value="teachers">Teacher Limits</TabsTrigger>
           <TabsTrigger value="generate">Generate</TabsTrigger>
@@ -1110,37 +1111,47 @@ export default function TimetablePage() {
               <form className="space-y-4" onSubmit={handleSaveStructure}>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <Label htmlFor="structure-label">Structure Name</Label>
+                    <Label className="text-xs font-semibold text-slate-700" htmlFor="structure-label">Structure Name</Label>
                     <Input id="structure-label" value={structureDraft.label} onChange={(event) => setStructureDraft((current) => ({ ...current, label: event.target.value }))} className={fieldClassName} />
                   </div>
                   <div>
-                    <Label htmlFor="periods-per-day">Periods per Day</Label>
+                    <Label className="text-xs font-semibold text-slate-700" htmlFor="periods-per-day">Periods per Day</Label>
                     <Input id="periods-per-day" type="number" min="1" value={structureDraft.periods_per_day} onChange={(event) => setStructureDraft((current) => ({ ...current, periods_per_day: Number(event.target.value) || 1 }))} className={fieldClassName} />
                   </div>
                   <div>
-                    <Label htmlFor="start-time">Start Time</Label>
+                    <Label className="text-xs font-semibold text-slate-700" htmlFor="start-time">Start Time</Label>
                     <Input id="start-time" type="time" value={structureDraft.start_time} onChange={(event) => setStructureDraft((current) => ({ ...current, start_time: event.target.value }))} className={fieldClassName} />
                   </div>
                   <div>
-                    <Label htmlFor="end-time">End Time</Label>
+                    <Label className="text-xs font-semibold text-slate-700" htmlFor="end-time">End Time</Label>
                     <Input id="end-time" type="time" value={structureDraft.end_time} onChange={(event) => setStructureDraft((current) => ({ ...current, end_time: event.target.value }))} className={fieldClassName} />
                   </div>
                   <div>
-                    <Label htmlFor="period-length">Period Length (minutes)</Label>
+                    <Label className="text-xs font-semibold text-slate-700" htmlFor="period-length">Period Length (minutes)</Label>
                     <Input id="period-length" type="number" min="20" value={structureDraft.period_length_minutes} onChange={(event) => setStructureDraft((current) => ({ ...current, period_length_minutes: Number(event.target.value) || 40 }))} className={fieldClassName} />
                   </div>
                   <div>
-                    <Label htmlFor="working-days">Working Days</Label>
+                    <Label className="text-xs font-semibold text-slate-700" htmlFor="working-days">Working Days</Label>
                     <Input id="working-days" value={structureDraft.working_days.join(', ')} onChange={(event) => setStructureDraft((current) => ({ ...current, working_days: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) }))} className={fieldClassName} placeholder="Monday, Tuesday, Wednesday, Thursday, Friday" />
                   </div>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Input value={structureDraft.morning_break_start || ''} onChange={(event) => setStructureDraft((current) => ({ ...current, morning_break_start: event.target.value }))} type="time" className={fieldClassName} />
-                  <Input value={structureDraft.morning_break_end || ''} onChange={(event) => setStructureDraft((current) => ({ ...current, morning_break_end: event.target.value }))} type="time" className={fieldClassName} />
-                  <Input value={structureDraft.lunch_start || ''} onChange={(event) => setStructureDraft((current) => ({ ...current, lunch_start: event.target.value }))} type="time" className={fieldClassName} />
-                  <Input value={structureDraft.lunch_end || ''} onChange={(event) => setStructureDraft((current) => ({ ...current, lunch_end: event.target.value }))} type="time" className={fieldClassName} />
+                  <div>
+                    <Label className="text-xs font-semibold text-slate-700">Morning Break</Label>
+                    <div className="grid grid-cols-2 gap-2 mt-1">
+                      <Input value={structureDraft.morning_break_start || ''} onChange={(event) => setStructureDraft((current) => ({ ...current, morning_break_start: event.target.value }))} type="time" className={fieldClassName} />
+                      <Input value={structureDraft.morning_break_end || ''} onChange={(event) => setStructureDraft((current) => ({ ...current, morning_break_end: event.target.value }))} type="time" className={fieldClassName} />
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-semibold text-slate-700">Lunch Break</Label>
+                    <div className="grid grid-cols-2 gap-2 mt-1">
+                      <Input value={structureDraft.lunch_start || ''} onChange={(event) => setStructureDraft((current) => ({ ...current, lunch_start: event.target.value }))} type="time" className={fieldClassName} />
+                      <Input value={structureDraft.lunch_end || ''} onChange={(event) => setStructureDraft((current) => ({ ...current, lunch_end: event.target.value }))} type="time" className={fieldClassName} />
+                    </div>
+                  </div>
                 </div>
-                <Button type="submit" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" disabled={!canManage || savingStructure}>
+                <Button type="submit" className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold text-xs" disabled={!canManage || savingStructure}>
                   {savingStructure ? 'Saving structure...' : 'Save School Day Structure'}
                 </Button>
               </form>
@@ -1151,51 +1162,51 @@ export default function TimetablePage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   <Select value={requirementDraft.class_id} onValueChange={(value) => setRequirementDraft((current) => ({ ...current, class_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Select class" /></SelectTrigger>
-                    <SelectContent>{data.classes.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">{data.classes.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
                   </Select>
                   <Select value={requirementDraft.subject_id} onValueChange={(value) => setRequirementDraft((current) => ({ ...current, subject_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Select subject" /></SelectTrigger>
-                    <SelectContent>{data.subjects.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">{data.subjects.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
                   </Select>
                   <Select value={requirementDraft.priority} onValueChange={(value: TimetableSubjectRequirement['priority']) => setRequirementDraft((current) => ({ ...current, priority: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Priority" /></SelectTrigger>
-                    <SelectContent><SelectItem value="core">Core</SelectItem><SelectItem value="light">Light</SelectItem></SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900"><SelectItem value="core">Core</SelectItem><SelectItem value="light">Light</SelectItem></SelectContent>
                   </Select>
                   <Select value={requirementDraft.period_pattern} onValueChange={(value: TimetableSubjectRequirement['period_pattern']) => setRequirementDraft((current) => ({ ...current, period_pattern: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Single / Double / Triple" /></SelectTrigger>
-                    <SelectContent><SelectItem value="single">Single</SelectItem><SelectItem value="double">Double</SelectItem><SelectItem value="triple">Triple</SelectItem></SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900"><SelectItem value="single">Single</SelectItem><SelectItem value="double">Double</SelectItem><SelectItem value="triple">Triple</SelectItem></SelectContent>
                   </Select>
                   <Input value={requirementDraft.weekly_periods} onChange={(event) => setRequirementDraft((current) => ({ ...current, weekly_periods: event.target.value }))} className={fieldClassName} placeholder="Weekly periods" type="number" min="1" />
                   <Select value={requirementDraft.preferred_session} onValueChange={(value: TimetableSubjectRequirement['preferred_session']) => setRequirementDraft((current) => ({ ...current, preferred_session: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Preferred session" /></SelectTrigger>
-                    <SelectContent><SelectItem value="morning">Morning</SelectItem><SelectItem value="afternoon">Afternoon</SelectItem><SelectItem value="any">Any</SelectItem></SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900"><SelectItem value="morning">Morning</SelectItem><SelectItem value="afternoon">Afternoon</SelectItem><SelectItem value="any">Any</SelectItem></SelectContent>
                   </Select>
                   <Select value={requirementDraft.teacher_user_id} onValueChange={(value) => setRequirementDraft((current) => ({ ...current, teacher_user_id: value }))}>
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Assigned teacher" /></SelectTrigger>
-                    <SelectContent>{teacherProfiles.map((item) => <SelectItem key={item.id} value={item.id}>{item.fullName}</SelectItem>)}</SelectContent>
+                    <SelectContent className="border-slate-200 bg-white text-slate-900">{teacherProfiles.map((item) => <SelectItem key={item.id} value={item.id}>{item.fullName}</SelectItem>)}</SelectContent>
                   </Select>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-2 grid-cols-2">
                     <Input value={requirementDraft.academic_year} onChange={(event) => setRequirementDraft((current) => ({ ...current, academic_year: event.target.value }))} className={fieldClassName} placeholder="Academic year" />
                     <Input value={requirementDraft.term} onChange={(event) => setRequirementDraft((current) => ({ ...current, term: event.target.value }))} className={fieldClassName} placeholder="Term" />
                   </div>
                 </div>
-                <Button type="submit" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" disabled={!canManage || savingRequirement}>
+                <Button type="submit" className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold text-xs" disabled={!canManage || savingRequirement}>
                   {savingRequirement ? 'Saving requirement...' : 'Add Requirement'}
                 </Button>
               </form>
 
               <div className="mt-5 space-y-3">
                 {selectedClassRequirements.length ? selectedClassRequirements.map((item) => (
-                  <div key={item.id} className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+                  <div key={item.id} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 shadow-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-white">{item.subject_name}</p>
-                      <Badge className="bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/15">{item.priority}</Badge>
-                      <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">{item.period_pattern}</Badge>
+                      <p className="font-bold text-slate-900">{item.subject_name}</p>
+                      <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[11px]">{item.priority}</Badge>
+                      <Badge className="bg-white text-slate-700 border border-slate-200 text-[11px]">{item.period_pattern}</Badge>
                     </div>
-                    <p className="mt-2 text-sm text-slate-400">{item.weekly_periods} weekly periods · {item.preferred_session} session · {item.assigned_teacher_name || 'Teacher not mapped'}</p>
+                    <p className="mt-1.5 text-xs text-slate-600">{item.weekly_periods} weekly periods · {item.preferred_session} session · {item.assigned_teacher_name || 'Teacher not mapped'}</p>
                   </div>
                 )) : (
-                  <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/50 p-4 text-sm text-slate-400">No timetable requirements saved for the selected class yet.</div>
+                  <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-4 text-xs text-slate-500">No timetable requirements saved for the selected class yet.</div>
                 )}
               </div>
             </Card>
@@ -1219,7 +1230,7 @@ export default function TimetablePage() {
                   />
                 )
               }) : (
-                <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/50 p-4 text-sm text-slate-400">No teacher or leadership profiles are available yet.</div>
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-4 text-xs text-slate-500">No teacher or leadership profiles are available yet.</div>
               )}
             </div>
           </Card>
@@ -1231,51 +1242,51 @@ export default function TimetablePage() {
               <div className="grid gap-4 md:grid-cols-3">
                 <Input value={requirementDraft.academic_year} onChange={(event) => setRequirementDraft((current) => ({ ...current, academic_year: event.target.value }))} className={fieldClassName} placeholder="Academic year" />
                 <Input value={requirementDraft.term} onChange={(event) => setRequirementDraft((current) => ({ ...current, term: event.target.value }))} className={fieldClassName} placeholder="Term" />
-                <div className="grid gap-3">
-                  <Button type="button" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" disabled={!canManage || generating || aiWorking} onClick={() => void handleGenerateTimetable('rules')}>
+                <div className="grid gap-2">
+                  <Button type="button" className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold text-xs" disabled={!canManage || generating || aiWorking} onClick={() => void handleGenerateTimetable('rules')}>
                     {generating ? 'Generating...' : 'Generate with Rules'}
                   </Button>
-                  <Button type="button" variant="outline" className="border-cyan-400/30 bg-cyan-500/10 text-cyan-100 hover:bg-cyan-500/20" disabled={!canManage || generating || aiWorking} onClick={() => void handleGenerateTimetable('ai')}>
+                  <Button type="button" variant="outline" className="rounded-xl border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold text-xs" disabled={!canManage || generating || aiWorking} onClick={() => void handleGenerateTimetable('ai')}>
                     {generating || aiWorking ? 'Preparing AI...' : 'Generate with AI Assist'}
                   </Button>
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
+              <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold text-white">Draft Approval</h3>
-                    <p className="mt-2 text-sm text-slate-400">
+                    <h3 className="text-lg font-bold text-slate-900">Draft Approval</h3>
+                    <p className="mt-1 text-xs text-slate-600">
                       Review the generated draft, then approve it to save the timetable into the live database for classes, teachers, students, and parents to use.
                     </p>
                   </div>
                   <Button
                     type="button"
-                    className="bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                    className="rounded-xl bg-emerald-600 text-white shadow-xs hover:bg-emerald-700 font-semibold text-xs"
                     disabled={!draftEntries.length || savingApprovedTimetable || generating}
                     onClick={() => void approveAndSaveTimetable()}
                   >
                     {savingApprovedTimetable ? 'Saving approved timetable...' : 'Approve and Save Timetable'}
                   </Button>
                 </div>
-                <div className="mt-4 grid gap-4 md:grid-cols-3">
-                  <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                    <p className="text-sm text-slate-400">Draft Periods</p>
-                    <p className="mt-2 text-2xl font-bold text-white">{draftEntries.length}</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Draft Periods</p>
+                    <p className="mt-2 text-2xl font-bold text-slate-900">{draftEntries.length}</p>
                   </div>
-                  <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                    <p className="text-sm text-slate-400">Draft Type</p>
-                    <p className="mt-2 text-2xl font-bold text-cyan-200">{draftMode ? (draftMode === 'ai' ? 'AI Assist' : 'Rules') : 'None'}</p>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Draft Type</p>
+                    <p className="mt-2 text-2xl font-bold text-blue-700">{draftMode ? (draftMode === 'ai' ? 'AI Assist' : 'Rules') : 'None'}</p>
                   </div>
-                  <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                    <p className="text-sm text-slate-400">Approval Roles</p>
-                    <p className="mt-2 text-sm font-medium text-slate-200">DOS, SuperAdmin, Headmaster, HOD</p>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Approval Roles</p>
+                    <p className="mt-2 text-xs font-bold text-slate-700">DOS, SuperAdmin, Headmaster, HOD</p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                <h3 className="text-lg font-semibold text-white">Generation Rules Enforced</h3>
+              <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+                <h3 className="text-lg font-bold text-slate-900">Generation Rules Enforced</h3>
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
                   <RuleChip text="Core subjects are placed in morning slots first." />
                   <RuleChip text="Light subjects are pushed to afternoon when possible." />
@@ -1286,42 +1297,42 @@ export default function TimetablePage() {
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                <div className="flex items-center gap-3">
-                  <TriangleAlert className="h-5 w-5 text-amber-300" />
-                  <h3 className="text-lg font-semibold text-white">Conflict Report</h3>
+              <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+                <div className="flex items-center gap-2">
+                  <TriangleAlert className="h-5 w-5 text-amber-600" />
+                  <h3 className="text-lg font-bold text-slate-900">Conflict Report</h3>
                 </div>
                 <div className="mt-4 space-y-3">
                   {generationConflicts.length ? generationConflicts.map((item) => (
-                    <div key={item} className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-100">{item}</div>
+                    <div key={item} className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs font-medium text-amber-950">{item}</div>
                   )) : (
-                    <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-100">No conflicts were detected in the latest generation run.</div>
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs font-medium text-emerald-950">No conflicts were detected in the latest generation run.</div>
                   )}
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                <h3 className="text-lg font-semibold text-white">AI Generation Notes</h3>
+              <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+                <h3 className="text-lg font-bold text-slate-900">AI Generation Notes</h3>
                 <div className="mt-4 space-y-3">
                   {lastAiGenerationNotes.length ? (
                     lastAiGenerationNotes.map((item) => (
-                      <div key={item} className="rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-4 text-sm text-cyan-100">
+                      <div key={item} className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs text-blue-950">
                         {item}
                       </div>
                     ))
                   ) : (
-                    <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-950/50 p-4 text-sm text-slate-400">
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-white p-4 text-xs text-slate-500">
                       AI generation notes will appear here after you run AI-assisted timetable generation.
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
+              <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                   <div>
-                    <h3 className="text-lg font-semibold text-white">AI Timetable Support</h3>
-                    <p className="mt-2 text-sm text-slate-400">
+                    <h3 className="text-lg font-bold text-slate-900">AI Timetable Support</h3>
+                    <p className="mt-1 text-xs text-slate-600">
                       Use AI to explain conflicts, suggest better sequencing, or review timetable readiness before the DOS publishes the schedule.
                     </p>
                   </div>
@@ -1329,7 +1340,7 @@ export default function TimetablePage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="border-slate-700 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white"
+                      className="rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-xs"
                       disabled={aiWorking}
                       onClick={() => void requestAiSupport('Create a short DOS timetable readiness summary for the current academic year and term.')}
                     >
@@ -1338,7 +1349,7 @@ export default function TimetablePage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="border-cyan-400/30 bg-cyan-500/10 text-cyan-100 hover:bg-cyan-500/20"
+                      className="rounded-xl border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold"
                       disabled={aiWorking}
                       onClick={() => void handleAiConflictReview()}
                     >
@@ -1347,7 +1358,7 @@ export default function TimetablePage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="border-emerald-400/30 bg-emerald-500/10 text-emerald-100 hover:bg-emerald-500/20"
+                      className="rounded-xl border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold"
                       disabled={aiWorking || !generationConflicts.length}
                       onClick={() => void requestAiConflictSuggestions()}
                     >
@@ -1365,7 +1376,7 @@ export default function TimetablePage() {
                   />
                   <Button
                     type="button"
-                    className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+                    className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white shadow-xs font-semibold text-xs"
                     disabled={aiWorking || !aiPrompt.trim()}
                     onClick={() => void requestAiSupport(aiPrompt)}
                   >
@@ -1383,7 +1394,7 @@ export default function TimetablePage() {
                       key={prompt}
                       type="button"
                       variant="outline"
-                      className="border-slate-700 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white"
+                      className="rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs"
                       disabled={aiWorking}
                       onClick={() => void requestAiSupport(prompt)}
                     >
@@ -1393,15 +1404,15 @@ export default function TimetablePage() {
                 </div>
 
                 {aiError ? (
-                  <div className="mt-4 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-4 text-sm text-rose-100">{aiError}</div>
+                  <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">{aiError}</div>
                 ) : null}
 
                 {aiAdvice ? (
-                  <div className="mt-4 rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-4 text-sm leading-6 text-slate-100 whitespace-pre-wrap">
+                  <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/80 p-4 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap">
                     {aiAdvice}
                   </div>
                 ) : (
-                  <div className="mt-4 rounded-2xl border border-dashed border-slate-700 bg-slate-950/50 p-4 text-sm text-slate-400">
+                  <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-white p-4 text-xs text-slate-500">
                     AI timetable guidance will appear here after you run a readiness check, ask a custom question, or review conflicts.
                   </div>
                 )}
@@ -1411,7 +1422,7 @@ export default function TimetablePage() {
                     <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
-                        className="bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                        className="rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold shadow-xs"
                         disabled={applyingAllSuggestions || generating}
                         onClick={() => void applyAllSafeSuggestions(false)}
                       >
@@ -1420,7 +1431,7 @@ export default function TimetablePage() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="border-emerald-400/30 bg-emerald-500/10 text-emerald-100 hover:bg-emerald-500/20"
+                        className="rounded-xl border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold"
                         disabled={applyingAllSuggestions || generating}
                         onClick={() => void applyAllSafeSuggestions(true)}
                       >
@@ -1430,20 +1441,20 @@ export default function TimetablePage() {
                   ) : null}
 
                   {aiConflictSuggestions.map((suggestion) => (
-                    <div key={suggestion.id} className="rounded-2xl border border-emerald-500/20 bg-slate-950/70 p-4">
+                    <div key={suggestion.id} className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
                       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                         <div>
-                          <p className="font-semibold text-white">{suggestion.title}</p>
-                          <p className="mt-2 text-sm leading-6 text-slate-300">{suggestion.reason}</p>
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <Badge className="bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/15">{suggestion.change}</Badge>
-                            <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">{suggestion.target_type}</Badge>
-                            <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">{String(suggestion.value)}</Badge>
+                          <p className="font-bold text-xs text-slate-900">{suggestion.title}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-slate-700">{suggestion.reason}</p>
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px]">{suggestion.change}</Badge>
+                            <Badge className="bg-white text-slate-700 border border-slate-200 text-[10px]">{suggestion.target_type}</Badge>
+                            <Badge className="bg-white text-slate-700 border border-slate-200 text-[10px]">{String(suggestion.value)}</Badge>
                           </div>
                         </div>
                         <Button
                           type="button"
-                          className="bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                          className="rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold shadow-xs shrink-0"
                           disabled={applyingSuggestionId === suggestion.id || applyingAllSuggestions}
                           onClick={() => void applyAiSuggestion(suggestion)}
                         >
@@ -1464,47 +1475,47 @@ export default function TimetablePage() {
               <div className="grid gap-4 md:grid-cols-4">
                 <Select value={selectedClassId} onValueChange={setSelectedClassId}>
                   <SelectTrigger className={fieldClassName}><SelectValue placeholder="Filter by class" /></SelectTrigger>
-                  <SelectContent>{data.classes.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
+                  <SelectContent className="border-slate-200 bg-white text-slate-900">{data.classes.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
                 </Select>
                 <Select value={selectedTeacherId} onValueChange={setSelectedTeacherId}>
                   <SelectTrigger className={fieldClassName}><SelectValue placeholder="Filter by teacher" /></SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="border-slate-200 bg-white text-slate-900">
                     <SelectItem value="all">All Teachers</SelectItem>
                     {teacherProfiles.map((item) => <SelectItem key={item.id} value={item.id}>{item.fullName}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Select value={selectedDay} onValueChange={setSelectedDay}>
                   <SelectTrigger className={fieldClassName}><SelectValue placeholder="Filter by day" /></SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="border-slate-200 bg-white text-slate-900">
                     <SelectItem value="all">All Days</SelectItem>
                     {workingDays.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <Button type="button" variant="outline" className="border-cyan-400/30 bg-cyan-500/10 text-cyan-100 hover:bg-cyan-500/20" onClick={exportCsv}>
-                  <Download className="mr-2 h-4 w-4" />
+                <Button type="button" variant="outline" className="rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold text-xs shadow-xs" onClick={exportCsv}>
+                  <Download className="mr-2 h-4 w-4 text-blue-600" />
                   Export CSV
                 </Button>
               </div>
 
-              <div className="overflow-hidden rounded-3xl border border-slate-800">
-                <div className="grid grid-cols-[1.1fr,0.8fr,0.5fr,1fr,1fr] gap-4 border-b border-slate-800 bg-slate-950/90 px-4 py-3 text-xs uppercase tracking-[0.24em] text-slate-400">
+              <div className="overflow-hidden rounded-2xl md:rounded-3xl border border-slate-200 bg-white shadow-sm">
+                <div className="grid grid-cols-[1.1fr,0.8fr,0.5fr,1fr,1fr] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-600">
                   <span>Class</span>
                   <span>Day</span>
                   <span>Period</span>
                   <span>Subject</span>
                   <span>Teacher</span>
                 </div>
-                <div className="divide-y divide-slate-800 bg-slate-950/60">
+                <div className="divide-y divide-slate-100 bg-white">
                   {filteredEntries.length ? filteredEntries.map((entry) => (
-                    <div key={entry.id} className="grid grid-cols-[1.1fr,0.8fr,0.5fr,1fr,1fr] gap-4 px-4 py-3 text-sm text-slate-200">
-                      <span>{entry.class_name}</span>
+                    <div key={entry.id} className="grid grid-cols-[1.1fr,0.8fr,0.5fr,1fr,1fr] gap-4 px-4 py-3 text-xs text-slate-800 hover:bg-slate-50/80 transition-colors">
+                      <span className="font-semibold text-slate-900">{entry.class_name}</span>
                       <span>{entry.day}</span>
-                      <span>{entry.period_number}</span>
+                      <span className="font-mono font-bold text-blue-700">Period {entry.period_number}</span>
                       <span>{entry.subject_name}</span>
-                      <span>{entry.teacher_name}</span>
+                      <span className="text-slate-600">{entry.teacher_name}</span>
                     </div>
                   )) : (
-                    <div className="px-4 py-6 text-sm text-slate-400">No timetable entries match the current filter yet.</div>
+                    <div className="px-4 py-6 text-xs text-slate-500 text-center">No timetable entries match the current filter yet.</div>
                   )}
                 </div>
               </div>
@@ -1515,20 +1526,20 @@ export default function TimetablePage() {
         <TabsContent value="workflow">
           <Card title="Workflow Diagram" description="A visual operating guide for the DOS timetable module and leadership review cycle.">
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                <h3 className="text-lg font-semibold text-white">Step-by-Step Workflow</h3>
+              <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+                <h3 className="text-lg font-bold text-slate-900">Step-by-Step Workflow</h3>
                 <div className="mt-4 space-y-3">
                   {workflowSteps.map((step, index) => (
-                    <div key={step} className="flex gap-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-cyan-500/15 text-sm font-semibold text-cyan-200">{index + 1}</div>
-                      <p className="text-sm text-slate-200">{step}</p>
+                    <div key={step} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 border border-blue-200">{index + 1}</div>
+                      <p className="text-xs leading-relaxed text-slate-700 mt-1">{step}</p>
                     </div>
                   ))}
                 </div>
               </div>
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                <h3 className="text-lg font-semibold text-white">Conflict-Free Logic</h3>
-                <div className="mt-4 space-y-4 text-sm text-slate-300">
+              <div className="rounded-2xl md:rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
+                <h3 className="text-lg font-bold text-slate-900">Conflict-Free Logic</h3>
+                <div className="mt-4 space-y-3">
                   <DiagramBlock icon={<Route className="h-4 w-4" />} title="Input Data">
                     Classes, subjects, teacher assignments, and the school day structure are loaded first.
                   </DiagramBlock>
@@ -1550,7 +1561,7 @@ export default function TimetablePage() {
 
       {!canManage ? (
         <Card title="Role Access" description="You can review timetable output and workflow guidance, but setup and generation remain leadership-led.">
-          <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5 text-sm text-slate-300">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 text-xs text-slate-600">
             Your current role can monitor the timetable module, export the current view, and coordinate around movement-sensitive class work without changing the generation rules.
           </div>
         </Card>

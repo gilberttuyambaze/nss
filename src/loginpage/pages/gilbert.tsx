@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Bot, Eye, EyeOff, Mail, MessageSquare, UserRound } from 'lucide-react'
+import { Bot, Eye, EyeOff, Mail, MessageSquare, UserRound, BookOpen, Database, RefreshCw, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   getPublicAiAssistantSettings,
   getPublicAiConversationSummaries,
+  getRebBooks,
+  syncRebBooksToFirestore,
   updatePublicAiAssistantSettings,
 } from '@/services/firestoreService'
 import { PublicAiAssistantSettings, PublicAiConversationSummary } from '@/types/database'
@@ -30,6 +32,10 @@ export default function GilbertPage() {
   const { accessProfile } = useAuth()
   const [loading, setLoading] = useState(true)
   const [savingMessage, setSavingMessage] = useState('')
+  const [syncingRebBooks, setSyncingRebBooks] = useState(false)
+  const [syncProgress, setSyncProgress] = useState<{ synced: number; total: number } | null>(null)
+  const [syncRebMessage, setSyncRebMessage] = useState('')
+  const [firestoreBookCount, setFirestoreBookCount] = useState<number | null>(null)
   const [settings, setSettings] = useState<PublicAiAssistantSettings>({
     id: 'public_ai_assistant',
     enabled: true,
@@ -45,13 +51,15 @@ export default function GilbertPage() {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [settingsData, summaryData] = await Promise.all([
+      const [settingsData, summaryData, booksData] = await Promise.all([
         getPublicAiAssistantSettings(),
         getPublicAiConversationSummaries(),
+        getRebBooks().catch(() => []),
       ])
       setSettings(settingsData)
       setHiddenMessageDraft(settingsData.hidden_message || '')
       setSummaries(summaryData)
+      setFirestoreBookCount(booksData.length)
     } catch (error) {
       console.error('Failed to load GILBERT workspace data:', error)
       setSavingMessage('Could not load GILBERT data right now.')
@@ -63,6 +71,25 @@ export default function GilbertPage() {
   useEffect(() => {
     void loadData()
   }, [])
+
+  const handleSyncRebBooks = async () => {
+    setSyncingRebBooks(true)
+    setSyncRebMessage('')
+    setSyncProgress({ synced: 0, total: 479 })
+    try {
+      const result = await syncRebBooksToFirestore((synced, total) => {
+        setSyncProgress({ synced, total })
+      })
+      setFirestoreBookCount(result.total)
+      setSyncRebMessage(`Successfully synced ${result.total} curriculum books and national syllabus resources to Firebase Firestore!`)
+    } catch (error) {
+      console.error('Failed to sync REB books to Firestore:', error)
+      const detail = error instanceof Error ? error.message : 'Unknown network/permission error'
+      setSyncRebMessage(`Sync failed: ${detail}`)
+    } finally {
+      setSyncingRebBooks(false)
+    }
+  }
 
   const userGroups = useMemo(() => {
     const visibleSummaries = summaries.filter(
@@ -210,7 +237,7 @@ export default function GilbertPage() {
                     <p className="mt-2 text-2xl font-bold text-white">{item.value}</p>
                     <p className="mt-2 text-sm text-slate-300">{item.note}</p>
                   </div>
-                  <div className="rounded-full bg-cyan-500/10 p-3 text-cyan-200">
+                  <div className="rounded-full bg-nss-blue/15 p-3 text-blue-300 border border-nss-blue/30">
                     <Icon className="h-5 w-5" />
                   </div>
                 </div>
@@ -220,7 +247,7 @@ export default function GilbertPage() {
         </div>
       </Card>
 
-      {savingMessage ? <p className="text-sm text-cyan-200">{savingMessage}</p> : null}
+      {savingMessage ? <p className="text-sm text-blue-300">{savingMessage}</p> : null}
 
       <Card
         title="Public Assistant Visibility"
@@ -237,14 +264,14 @@ export default function GilbertPage() {
                     : 'GILBERT is currently hidden from the public website.'}
                 </p>
               </div>
-              <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">
+              <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">
                 {settings.enabled ? 'Visible' : 'Hidden'}
               </Badge>
             </div>
 
             <div className="flex flex-wrap gap-2">
               <Button
-                className="bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+                className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90"
                 onClick={() => void handleToggle(true)}
                 disabled={!canManageVisibility || settings.enabled}
               >
@@ -276,7 +303,7 @@ export default function GilbertPage() {
             />
             <div className="flex flex-wrap gap-2">
               <Button
-                className="bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+                className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90"
                 onClick={() => void handleSaveHiddenMessage()}
                 disabled={!canManageVisibility}
               >
@@ -302,7 +329,7 @@ export default function GilbertPage() {
           <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="font-semibold text-white">Visitors</p>
-              <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">
+              <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">
                 {userGroups.length}
               </Badge>
             </div>
@@ -315,7 +342,7 @@ export default function GilbertPage() {
                     onClick={() => setSelectedUserKey(group.key)}
                     className={`w-full rounded-2xl border px-4 py-3 text-left transition-colors ${
                       selectedUser?.key === group.key
-                        ? 'border-cyan-400/50 bg-cyan-500/10 text-cyan-50'
+                        ? 'border-nss-blue bg-nss-blue/15 text-white shadow-sm'
                         : 'border-slate-800 bg-slate-950/70 text-slate-200 hover:border-slate-700 hover:bg-slate-950'
                     }`}
                   >
@@ -350,7 +377,7 @@ export default function GilbertPage() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">
+                    <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">
                       {selectedUser.total_sessions} sessions
                     </Badge>
                     <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">
@@ -373,7 +400,7 @@ export default function GilbertPage() {
                           <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">
                             {conversation.status}
                           </Badge>
-                          <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">
+                          <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">
                             {conversation.message_count} msgs
                           </Badge>
                         </div>
@@ -408,6 +435,94 @@ export default function GilbertPage() {
               </div>
             )}
           </div>
+        </div>
+      </Card>
+
+      <Card
+        title="REB Curriculum & National Library Database"
+        description="Manage Rwanda Basic Education Board curriculum publications, A-Level & O-Level textbooks, teacher guides, and cloud synchronization."
+      >
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm text-slate-400">Total Books in Dataset</p>
+                  <p className="mt-2 text-2xl font-bold text-white">479</p>
+                  <p className="mt-2 text-xs text-slate-300">Secondary (S1–S6) & Primary</p>
+                </div>
+                <div className="rounded-full bg-nss-blue/15 p-3 text-blue-300 border border-nss-blue/30">
+                  <BookOpen className="h-5 w-5" />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm text-slate-400">Moodle Courses Scanned</p>
+                  <p className="mt-2 text-2xl font-bold text-white">478 – 580</p>
+                  <p className="mt-2 text-xs text-slate-300">364 discovered publications</p>
+                </div>
+                <div className="rounded-full bg-emerald-500/15 p-3 text-emerald-300 border border-emerald-500/30">
+                  <Database className="h-5 w-5" />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm text-slate-400">Direct Open Access PDFs</p>
+                  <p className="mt-2 text-2xl font-bold text-white">100%</p>
+                  <p className="mt-2 text-xs text-slate-300">Direct REB file streams</p>
+                </div>
+                <div className="rounded-full bg-indigo-500/15 p-3 text-indigo-300 border border-indigo-500/30">
+                  <CheckCircle2 className="h-5 w-5" />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm text-slate-400">Firestore Cloud Status</p>
+                  <p className="mt-2 text-2xl font-bold text-white">
+                    {firestoreBookCount !== null ? `${firestoreBookCount} docs` : 'Ready'}
+                  </p>
+                  <p className="mt-2 text-xs text-slate-300">reb_books collection</p>
+                </div>
+                <div className="rounded-full bg-purple-500/15 p-3 text-purple-300 border border-purple-500/30">
+                  <RefreshCw className={`h-5 w-5 ${syncingRebBooks ? 'animate-spin' : ''}`} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {syncProgress ? (
+            <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-2">
+              <div className="flex items-center justify-between text-xs text-slate-300">
+                <span>Syncing books to Firebase Firestore...</span>
+                <span className="font-semibold text-white">
+                  {syncProgress.synced} / {syncProgress.total} ({Math.round((syncProgress.synced / syncProgress.total) * 100)}%)
+                </span>
+              </div>
+              <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                <div
+                  className="bg-nss-blue h-2 rounded-full transition-all duration-300"
+                  style={{ width: `${Math.min(100, (syncProgress.synced / syncProgress.total) * 100)}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {syncRebMessage ? (
+            <p className={`text-sm ${syncRebMessage.includes('Successfully') ? 'text-emerald-300' : 'text-rose-300'}`}>
+              {syncRebMessage}
+            </p>
+          ) : null}
+
+          
         </div>
       </Card>
     </div>

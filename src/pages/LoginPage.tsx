@@ -8,36 +8,63 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import Seo from '@/components/Seo'
-import { Cpu, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react'
+import { ScrollReveal } from '@/components/ScrollReveal'
+import Header from '@/components/Header'
+import Footer from '@/components/Footer'
+import { ShieldCheck, GraduationCap, Lock, Sparkles, UserCheck, ArrowLeft } from 'lucide-react'
+import { PageSkeleton } from '@/components/ui/skeleton'
+
+const getFriendlyLoginError = (error: unknown) => {
+  const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: string }).code) : ''
+
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+      return 'Please check your email and password. Your sign-in details are not recognized. Try again or reset your password.'
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.'
+    case 'auth/missing-password':
+      return 'Please enter your password before signing in.'
+    case 'auth/too-many-requests':
+      return 'Too many sign-in attempts. Please wait a moment and try again.'
+    case 'auth/user-disabled':
+      return 'This account has been disabled. Please contact the school office for help.'
+    case 'auth/network-request-failed':
+      return 'The connection failed. Please check your internet connection and try again.'
+    default:
+      return 'Please check your email and password. Your sign-in details are not recognized. Try again or reset your password.'
+  }
+}
 
 const loginModes = [
   {
-    id: 'applicant',
-    label: 'Applicant',
-    title: 'Applicant Login',
-    description: 'Use the email you submitted during application and the applicant account you created after applying.',
-    emailPlaceholder: 'applicant@email.com',
+    id: 'staff',
+    label: 'Staff & Admin',
+    title: 'Faculty & Administrative Login',
+    description: 'Direct entry for Teachers, DOS, Headmaster, Admissions Office, Bursar, and System Administrators.',
+    emailPlaceholder: 'staff@nyagataress.edu.rw',
   },
   {
     id: 'student',
     label: 'Student',
-    title: 'Student Login',
-    description: 'Student portal access for marks, tasks, and school services.',
+    title: 'Student Academic Portal',
+    description: 'Access marks center, course assignments, timetables, and class resources.',
     emailPlaceholder: 'student@nyagataress.edu.rw',
+  },
+  {
+    id: 'applicant',
+    label: 'Applicant',
+    title: 'Applicant Onboarding Portal',
+    description: 'Use the email and password you created following your enrollment submission.',
+    emailPlaceholder: 'applicant@example.com',
   },
   {
     id: 'parent',
     label: 'Parent',
-    title: 'Parent Login',
-    description: 'Parent and parent leader access for learner updates and school communication.',
-    emailPlaceholder: 'parent@email.com',
-  },
-  {
-    id: 'staff',
-    label: 'Staff',
-    title: 'Staff Login',
-    description: 'Staff, DOS, Headmaster, admissions office, and administrators sign in here.',
-    emailPlaceholder: 'staff@nyagataress.edu.rw',
+    title: 'Parent & Guardian Portal',
+    description: 'Review academic progress, attendance reports, and school circulars.',
+    emailPlaceholder: 'parent@example.com',
   },
 ]
 
@@ -50,9 +77,10 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError('')
     const result = await signIn(email, password)
     if (result.error) {
-      setError(result.error.message ?? 'An unexpected error occurred.')
+      setError(getFriendlyLoginError(result.error))
     }
   }
 
@@ -61,7 +89,7 @@ export default function LoginPage() {
   }
 
   if (loading) {
-    return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">Loading secure workspace...</div>
+    return <PageSkeleton label="Loading NSS Digital System" />
   }
 
   if (user) {
@@ -69,124 +97,185 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(34,211,238,0.18),_transparent_35%),linear-gradient(160deg,_#020617_0%,_#111827_48%,_#0f172a_100%)] px-4 py-12 text-white">
+    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_rgba(9,105,232,0.06),_transparent_50%),linear-gradient(to_bottom,_#F8FAFC,_#F1F5F9)] text-slate-900 flex flex-col justify-between">
+      <Header />
       <Seo
         title="NSS Digital System Login | Nyagatare Secondary School"
-        description="Secure login for applicants, students, parents, and staff of Nyagatare Secondary School."
+        description="Secure authenticated access for faculty, students, applicants, and parents of Nyagatare Secondary School."
         path="/login"
         robots="noindex,nofollow"
       />
-      <div className="mx-auto grid min-h-[calc(100vh-6rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-2 text-sm text-cyan-100">
-            <Sparkles className="h-4 w-4" />
-            Open NSS Digital System
-          </div>
-          <div className="space-y-4">
-            <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">
-              Open NSS Digital System
-            </h1>
-            <p className="max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
-              Sign in through the right access path for applicants, students, parents, or staff.
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <Cpu className="h-6 w-6 text-cyan-300" />
-              <p className="mt-3 font-semibold">Smart Control</p>
-              <p className="mt-1 text-sm text-slate-300">Fast access to digital modules and advanced workflows.</p>
+
+      <main className="flex-1 flex flex-col justify-center px-4 py-12 pt-28 sm:pt-32 pb-16">
+        <div className="mx-auto w-full max-w-6xl">
+          <ScrollReveal animation="fade-down">
+            <div className="mb-6 flex items-center justify-between">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-nss-navy shadow-xs transition-all"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Public Website
+              </Link>
+              <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-blue-700 uppercase">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                NSS Digital System v2.0
+              </div>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <ShieldCheck className="h-6 w-6 text-emerald-300" />
-              <p className="mt-3 font-semibold">Protected Access</p>
-              <p className="mt-1 text-sm text-slate-300">Authenticated entry for school staff and authorized users.</p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <LockKeyhole className="h-6 w-6 text-fuchsia-300" />
-              <p className="mt-3 font-semibold">Secure Sessions</p>
-              <p className="mt-1 text-sm text-slate-300">A cleaner gateway into your private school system.</p>
-            </div>
+          </ScrollReveal>
+
+          <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+            {/* Left Brand Column */}
+            <ScrollReveal animation="fade-right">
+              <div className="space-y-6">
+                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.25em] text-blue-700 shadow-xs">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                  Role-Aware Unified Portal
+                </div>
+
+                <div className="space-y-3">
+                  <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-slate-900">
+                    Nyagatare Secondary School
+                  </h1>
+                  <p className="text-xl font-bold text-nss-navy">
+                    Digital Management System & Unified Workspace
+                  </p>
+                  <p className="max-w-xl text-sm leading-relaxed text-slate-600">
+                    Sign in through your dedicated portal to access academic records, real-time class operations, grading centers, timetables, and administrative tools.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-3 pt-2">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-all">
+                    <GraduationCap className="h-6 w-6 text-blue-600" />
+                    <p className="mt-3 font-bold text-sm text-slate-900">Academics First</p>
+                    <p className="mt-1 text-xs text-slate-500">Classrooms, marks center & timetable studio.</p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-all">
+                    <ShieldCheck className="h-6 w-6 text-emerald-600" />
+                    <p className="mt-3 font-bold text-sm text-slate-900">16 RBAC Roles</p>
+                    <p className="mt-1 text-xs text-slate-500">Tailored permissions for every staff and learner.</p>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-all">
+                    <Lock className="h-6 w-6 text-amber-500" />
+                    <p className="mt-3 font-bold text-sm text-slate-900">Protected Hub</p>
+                    <p className="mt-1 text-xs text-slate-500">Enterprise security & Firebase authentication.</p>
+                  </div>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            {/* Right Login Card */}
+            <ScrollReveal animation="fade-left" delay={80}>
+              <Card className="border-slate-200 bg-white text-slate-900 shadow-xl rounded-[2.5rem] overflow-hidden">
+                <div className="h-2 w-full bg-[linear-gradient(90deg,#0969E8_0%,#18BFE8_50%,#159447_100%)]" />
+                <CardHeader className="p-6 sm:p-8 pb-4">
+                  <CardTitle className="text-2xl font-extrabold text-slate-900 flex items-center gap-2.5">
+                    <UserCheck className="h-6 w-6 text-blue-600" />
+                    Sign In to Workspace
+                  </CardTitle>
+                  <CardDescription className="text-sm text-slate-600">
+                    Select your role group below and enter your authorized credentials.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-6 sm:p-8 pt-2">
+                  <Tabs value={loginMode} onValueChange={setLoginMode} className="space-y-6">
+                    <TabsList className="grid w-full grid-cols-2 rounded-xl bg-slate-100 p-1 md:grid-cols-4">
+                      {loginModes.map((mode) => (
+                        <TabsTrigger
+                          key={mode.id}
+                          value={mode.id}
+                          className="rounded-lg text-xs font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-xs text-slate-600"
+                        >
+                          {mode.label}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+
+                    {loginModes.map((mode) => (
+                      <TabsContent key={mode.id} value={mode.id}>
+                        <form onSubmit={handleLogin} className="space-y-5">
+                          {error && (
+                            <Alert variant="destructive" className="rounded-xl border-rose-200 bg-rose-50 text-rose-800">
+                              <AlertDescription>{error}</AlertDescription>
+                            </Alert>
+                          )}
+
+                          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                            <h3 className="text-sm font-bold text-slate-900">{mode.title}</h3>
+                            <p className="mt-1 text-xs text-slate-600 leading-relaxed">{mode.description}</p>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor={`email-${mode.id}`} className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                              Official Email Address
+                            </Label>
+                            <Input
+                              id={`email-${mode.id}`}
+                              name={`email-${mode.id}`}
+                              type="email"
+                              autoComplete="email"
+                              placeholder={mode.emailPlaceholder}
+                              value={email}
+                              onChange={(e) => {
+                                setEmail(e.target.value)
+                                if (error) setError('')
+                              }}
+                              required
+                              className="rounded-xl border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:ring-blue-600"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor={`password-${mode.id}`} className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                              Password
+                            </Label>
+                            <Input
+                              id={`password-${mode.id}`}
+                              name={`password-${mode.id}`}
+                              type="password"
+                              autoComplete="current-password"
+                              placeholder="••••••••••••"
+                              value={password}
+                              onChange={(e) => {
+                                setPassword(e.target.value)
+                                if (error) setError('')
+                              }}
+                              required
+                              className="rounded-xl border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:ring-blue-600"
+                            />
+                          </div>
+
+                          <Button
+                            type="submit"
+                            className="w-full rounded-xl bg-nss-navy hover:bg-nss-blue text-white font-bold py-3 shadow-md transition-all text-sm"
+                          >
+                            Sign In as {mode.label}
+                          </Button>
+
+                          <div className="flex items-center justify-between pt-2 text-xs text-slate-500 font-medium">
+                            <Link to="/" className="hover:text-nss-navy transition-colors">
+                              ← Return to Website
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={handleLogout}
+                              className="hover:text-rose-600 transition-colors"
+                            >
+                              Reset Active Session
+                            </button>
+                          </div>
+                        </form>
+                      </TabsContent>
+                    ))}
+                  </Tabs>
+                </CardContent>
+              </Card>
+            </ScrollReveal>
           </div>
         </div>
-
-        <Card className="border-white/10 bg-white/8 text-white shadow-2xl shadow-cyan-950/20 backdrop-blur">
-          <CardHeader>
-            <CardTitle className="text-2xl">Choose Your Login</CardTitle>
-            <CardDescription className="text-slate-300">
-              Separate entry points for each school user group, all connected to the same secure system.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs value={loginMode} onValueChange={setLoginMode} className="space-y-5">
-              <TabsList className="grid w-full grid-cols-2 bg-slate-900/70 md:grid-cols-4">
-                {loginModes.map((mode) => (
-                  <TabsTrigger key={mode.id} value={mode.id}>
-                    {mode.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-
-              {loginModes.map((mode) => (
-                <TabsContent key={mode.id} value={mode.id}>
-                  <form onSubmit={handleLogin} className="space-y-5">
-                    {error && (
-                      <Alert variant="destructive">
-                        <AlertDescription>{error}</AlertDescription>
-                      </Alert>
-                    )}
-
-                    <div>
-                      <h3 className="text-lg font-semibold text-white">{mode.title}</h3>
-                      <p className="mt-1 text-sm text-slate-300">{mode.description}</p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor={`email-${mode.id}`}>Email</Label>
-                      <Input
-                        id={`email-${mode.id}`}
-                        name={`email-${mode.id}`}
-                        type="email"
-                        autoComplete="email"
-                        placeholder={mode.emailPlaceholder}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="border-white/10 bg-slate-950/40 text-white placeholder:text-slate-500"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor={`password-${mode.id}`}>Password</Label>
-                      <Input
-                        id={`password-${mode.id}`}
-                        name={`password-${mode.id}`}
-                        type="password"
-                        autoComplete="current-password"
-                        placeholder="Enter your password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="border-white/10 bg-slate-950/40 text-white placeholder:text-slate-500"
-                      />
-                    </div>
-
-                    <Button type="submit" className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300">
-                      Open {mode.label} Access
-                    </Button>
-
-                    <div className="flex items-center justify-between text-sm text-slate-300">
-                      <Link to="/" className="hover:text-cyan-200">
-                        Return to website
-                      </Link>
-                      <button type="button" onClick={handleLogout} className="hover:text-cyan-200">
-                        Clear session
-                      </button>
-                    </div>
-                  </form>
-                </TabsContent>
-              ))}
-            </Tabs>
-          </CardContent>
-        </Card>
-      </div>
+      </main>
+      <Footer />
     </div>
   )
 }

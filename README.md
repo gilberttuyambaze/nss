@@ -59,3 +59,10 @@ pnpm run dev
 ```shell
 pnpm run build
 ```
+# NSS website
+
+## Campus map tiles
+
+The public campus map lazy-loads Leaflet and opens in Esri World Imagery satellite tiles by default. It also provides Satellite + labels and OpenStreetMap street-map options. No map API key or billing account is required.
+
+Review the providers’ current terms before changing usage or traffic levels: [Esri terms](https://www.esri.com/en-us/legal/terms/full-master-agreement) and [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/). Tile URLs are centralized in `src/components/CampusMap.tsx`.

@@ -58,6 +58,10 @@ const pageCopy: Record<string, { title: string; description: string }> = {
     title: 'Content Manager',
     description: 'Coordinate publishing, news updates, and content review states.',
   },
+  '/system/campus-map': {
+    title: 'Campus Map Manager',
+    description: 'Manage NSS campus facilities, published details, and real GPS geometry.',
+  },
   '/system/discipline': {
     title: 'Discipline Operations',
     description: 'Manage discipline cases and monitor institutional follow-ups.',
@@ -78,23 +82,25 @@ export function SystemLayout() {
   const currentPage = pageCopy[location.pathname] ?? pageCopy['/system']
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <>
       <Header variant="system" />
-      <div className="lg:flex">
+      <div className="system-shell min-h-screen text-slate-900 flex flex-col justify-between">
+      <div className="lg:flex flex-1 pt-16 sm:pt-[72px]">
         <Sidebar profile={accessProfile} />
-        <div className="flex min-h-screen flex-1 flex-col">
+        <div className="flex min-h-[calc(100vh-4rem)] sm:min-h-[calc(100vh-72px)] flex-1 flex-col">
           <Topbar
             profile={accessProfile}
             title={currentPage.title}
             description={currentPage.description}
             onSignOut={signOut}
           />
-          <main className="flex-1 bg-[radial-gradient(circle_at_top,_rgba(34,211,238,0.12),_transparent_30%),linear-gradient(180deg,_rgba(15,23,42,0.96),_rgba(2,6,23,1))] p-6">
+          <main className="system-main flex-1 p-4 sm:p-6 lg:p-8">
             <Outlet />
           </main>
         </div>
       </div>
+      </div>
       <Footer variant="system" />
-    </div>
+    </>
   )
 }

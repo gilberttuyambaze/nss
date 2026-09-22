@@ -1,7 +1,8 @@
 import { DragEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Film, GripVertical, ImageIcon, Link2, Loader2, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Film, GripVertical, ImageIcon, Link2, Plus, Trash2 } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { OptimisticButton } from '@/components/ui/optimistic-button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -144,7 +145,6 @@ export function EventEditorForm({ open, onOpenChange, eventItem, authorName, onS
 
   const reorderMediaItems = (fromId: string, toId: string) => {
     if (!fromId || fromId === toId) return
-
     setFormData((current) => {
       const items = [...(current.media_gallery || [])]
       const fromIndex = items.findIndex((item) => item.id === fromId)
@@ -230,49 +230,49 @@ export function EventEditorForm({ open, onOpenChange, eventItem, authorName, onS
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-slate-800 bg-slate-950 text-white sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto border-slate-200 bg-white text-slate-900 shadow-2xl sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{eventItem ? 'Edit Event' : 'Create Event'}</DialogTitle>
-          <DialogDescription className="text-slate-300">
+          <DialogTitle className="text-xl font-bold text-slate-900">{eventItem ? 'Edit Event' : 'Create Event'}</DialogTitle>
+          <DialogDescription className="text-slate-600">
             Keep the public school calendar and internal content desk aligned, with richer media like images and videos.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error ? (
-            <Alert variant="destructive">
+            <Alert variant="destructive" className="rounded-xl border-rose-200 bg-rose-50 text-rose-800">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           ) : null}
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="event-title">Title</Label>
-              <Input id="event-title" value={formData.title} onChange={(e) => setFormData((current) => ({ ...current, title: e.target.value }))} className="border-slate-700 bg-slate-900 text-slate-100" required />
+              <Label htmlFor="event-title" className="text-xs font-bold text-slate-700">Title</Label>
+              <Input id="event-title" value={formData.title} onChange={(e) => setFormData((current) => ({ ...current, title: e.target.value }))} className="border-slate-300 bg-white text-slate-900" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="event-location">Location</Label>
-              <Input id="event-location" value={formData.location} onChange={(e) => setFormData((current) => ({ ...current, location: e.target.value }))} className="border-slate-700 bg-slate-900 text-slate-100" />
+              <Label htmlFor="event-location" className="text-xs font-bold text-slate-700">Location</Label>
+              <Input id="event-location" value={formData.location} onChange={(e) => setFormData((current) => ({ ...current, location: e.target.value }))} className="border-slate-300 bg-white text-slate-900" />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="event-description">Description</Label>
-            <Textarea id="event-description" value={formData.description} onChange={(e) => setFormData((current) => ({ ...current, description: e.target.value }))} className="min-h-[110px] border-slate-700 bg-slate-900 text-slate-100" />
+            <Label htmlFor="event-description" className="text-xs font-bold text-slate-700">Description</Label>
+            <Textarea id="event-description" value={formData.description} onChange={(e) => setFormData((current) => ({ ...current, description: e.target.value }))} className="min-h-[110px] border-slate-300 bg-white text-slate-900" />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="event-date">Event Date</Label>
-              <Input id="event-date" type="date" value={formData.event_date} onChange={(e) => setFormData((current) => ({ ...current, event_date: e.target.value }))} className="border-slate-700 bg-slate-900 text-slate-100" required />
+              <Label htmlFor="event-date" className="text-xs font-bold text-slate-700">Event Date</Label>
+              <Input id="event-date" type="date" value={formData.event_date} onChange={(e) => setFormData((current) => ({ ...current, event_date: e.target.value }))} className="border-slate-300 bg-white text-slate-900" required />
             </div>
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label className="text-xs font-bold text-slate-700">Status</Label>
               <Select value={formData.status} onValueChange={(value: Event['status']) => setFormData((current) => ({ ...current, status: value }))}>
-                <SelectTrigger className="border-slate-700 bg-slate-900 text-slate-100">
+                <SelectTrigger className="border-slate-300 bg-white text-slate-900">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-slate-700 bg-slate-950 text-slate-100">
+                <SelectContent className="border-slate-200 bg-white text-slate-900">
                   <SelectItem value="upcoming">Upcoming</SelectItem>
                   <SelectItem value="ongoing">Ongoing</SelectItem>
                   <SelectItem value="completed">Completed</SelectItem>
@@ -284,23 +284,23 @@ export function EventEditorForm({ open, onOpenChange, eventItem, authorName, onS
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="start-time">Start Time</Label>
-              <Input id="start-time" type="time" value={formData.start_time} onChange={(e) => setFormData((current) => ({ ...current, start_time: e.target.value }))} className="border-slate-700 bg-slate-900 text-slate-100" />
+              <Label htmlFor="start-time" className="text-xs font-bold text-slate-700">Start Time</Label>
+              <Input id="start-time" type="time" value={formData.start_time} onChange={(e) => setFormData((current) => ({ ...current, start_time: e.target.value }))} className="border-slate-300 bg-white text-slate-900" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="end-time">End Time</Label>
-              <Input id="end-time" type="time" value={formData.end_time} onChange={(e) => setFormData((current) => ({ ...current, end_time: e.target.value }))} className="border-slate-700 bg-slate-900 text-slate-100" />
+              <Label htmlFor="end-time" className="text-xs font-bold text-slate-700">End Time</Label>
+              <Input id="end-time" type="time" value={formData.end_time} onChange={(e) => setFormData((current) => ({ ...current, end_time: e.target.value }))} className="border-slate-300 bg-white text-slate-900" />
             </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
-              <Label>Category</Label>
+              <Label className="text-xs font-bold text-slate-700">Category</Label>
               <Select value={formData.category} onValueChange={(value: Event['category']) => setFormData((current) => ({ ...current, category: value }))}>
-                <SelectTrigger className="border-slate-700 bg-slate-900 text-slate-100">
+                <SelectTrigger className="border-slate-300 bg-white text-slate-900">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-slate-700 bg-slate-950 text-slate-100">
+                <SelectContent className="border-slate-200 bg-white text-slate-900">
                   <SelectItem value="academic">Academic</SelectItem>
                   <SelectItem value="sports">Sports</SelectItem>
                   <SelectItem value="cultural">Cultural</SelectItem>
@@ -311,25 +311,25 @@ export function EventEditorForm({ open, onOpenChange, eventItem, authorName, onS
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="max-attendees">Max Attendees</Label>
-              <Input id="max-attendees" type="number" min="0" value={formData.max_attendees} onChange={(e) => setFormData((current) => ({ ...current, max_attendees: Number(e.target.value) || 0 }))} className="border-slate-700 bg-slate-900 text-slate-100" />
+              <Label htmlFor="max-attendees" className="text-xs font-bold text-slate-700">Max Attendees</Label>
+              <Input id="max-attendees" type="number" min="0" value={formData.max_attendees} onChange={(e) => setFormData((current) => ({ ...current, max_attendees: Number(e.target.value) || 0 }))} className="border-slate-300 bg-white text-slate-900" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="current-attendees">Current Attendees</Label>
-              <Input id="current-attendees" type="number" min="0" value={formData.current_attendees} onChange={(e) => setFormData((current) => ({ ...current, current_attendees: Number(e.target.value) || 0 }))} className="border-slate-700 bg-slate-900 text-slate-100" />
+              <Label htmlFor="current-attendees" className="text-xs font-bold text-slate-700">Current Attendees</Label>
+              <Input id="current-attendees" type="number" min="0" value={formData.current_attendees} onChange={(e) => setFormData((current) => ({ ...current, current_attendees: Number(e.target.value) || 0 }))} className="border-slate-300 bg-white text-slate-900" />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="event-image">Featured Image URL Override</Label>
-            <Input id="event-image" value={formData.image_url} onChange={(e) => setFormData((current) => ({ ...current, image_url: e.target.value }))} className="border-slate-700 bg-slate-900 text-slate-100" placeholder="Optional. Leave empty to use the first gallery image." />
+            <Label htmlFor="event-image" className="text-xs font-bold text-slate-700">Featured Image URL Override</Label>
+            <Input id="event-image" value={formData.image_url} onChange={(e) => setFormData((current) => ({ ...current, image_url: e.target.value }))} className="border-slate-300 bg-white text-slate-900" placeholder="Optional. Leave empty to use the first gallery image." />
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-base font-semibold text-white">Event Media Gallery</p>
-                <p className="mt-1 text-sm text-slate-400">Add multiple event images or videos by direct link or Google Drive link. This keeps the event workflow free from paid file storage.</p>
+                <p className="text-base font-bold text-slate-900">Event Media Gallery</p>
+                <p className="mt-1 text-xs text-slate-600">Add multiple event images or videos by direct link or Google Drive link. This keeps the event workflow free from paid file storage.</p>
               </div>
             </div>
 
@@ -338,22 +338,22 @@ export function EventEditorForm({ open, onOpenChange, eventItem, authorName, onS
                 value={mediaLabel}
                 onChange={(e) => setMediaLabel(e.target.value)}
                 placeholder="Media title or caption"
-                className="border-slate-700 bg-slate-950 text-slate-100"
+                className="border-slate-300 bg-white text-slate-900"
               />
               <Select value={mediaType} onValueChange={(value: ContentMediaItem['type']) => setMediaType(value)}>
-                <SelectTrigger className="border-slate-700 bg-slate-950 text-slate-100">
+                <SelectTrigger className="border-slate-300 bg-white text-slate-900">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-slate-700 bg-slate-950 text-slate-100">
+                <SelectContent className="border-slate-200 bg-white text-slate-900">
                   <SelectItem value="image">Image</SelectItem>
                   <SelectItem value="video">Video</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={mediaSource} onValueChange={(value: 'link' | 'google_drive') => setMediaSource(value)}>
-                <SelectTrigger className="border-slate-700 bg-slate-950 text-slate-100">
+                <SelectTrigger className="border-slate-300 bg-white text-slate-900">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-slate-700 bg-slate-950 text-slate-100">
+                <SelectContent className="border-slate-200 bg-white text-slate-900">
                   <SelectItem value="link">Direct Link</SelectItem>
                   <SelectItem value="google_drive">Google Drive Link</SelectItem>
                 </SelectContent>
@@ -365,9 +365,9 @@ export function EventEditorForm({ open, onOpenChange, eventItem, authorName, onS
                 value={mediaLink}
                 onChange={(e) => setMediaLink(e.target.value)}
                 placeholder={mediaSource === 'google_drive' ? 'Paste a Google Drive file link' : 'Paste an image or video URL'}
-                className="border-slate-700 bg-slate-950 text-slate-100"
+                className="border-slate-300 bg-white text-slate-900"
               />
-              <Button type="button" className="bg-white text-slate-950 hover:bg-slate-200" onClick={addMediaLink}>
+              <Button type="button" className="bg-nss-navy text-white hover:bg-nss-blue font-bold shadow-xs" onClick={addMediaLink}>
                 <Plus className="mr-2 h-4 w-4" />
                 Add Link
               </Button>
@@ -384,33 +384,33 @@ export function EventEditorForm({ open, onOpenChange, eventItem, authorName, onS
                     onDragEnter={() => handleDragEnter(item.id)}
                     onDrop={() => handleDrop(item.id)}
                     onDragEnd={() => setDraggingMediaId('')}
-                    className={`flex flex-col gap-3 rounded-2xl border bg-slate-950/80 p-3 md:flex-row md:items-center md:justify-between ${draggingMediaId === item.id ? 'border-cyan-300/70' : 'border-slate-800'}`}
+                    className={`flex flex-col gap-3 rounded-2xl border bg-white p-3 md:flex-row md:items-center md:justify-between ${draggingMediaId === item.id ? 'border-blue-500 shadow-sm' : 'border-slate-200'}`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 cursor-grab items-center justify-center rounded-2xl border border-slate-800 bg-slate-950 text-slate-400 active:cursor-grabbing">
+                      <div className="flex h-12 w-12 cursor-grab items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 active:cursor-grabbing">
                         <GripVertical className="h-5 w-5" />
                       </div>
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-800 text-cyan-200">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
                         {item.type === 'image' ? <ImageIcon className="h-5 w-5" /> : <Film className="h-5 w-5" />}
                       </div>
-                      <div className="h-16 w-24 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
+                      <div className="h-16 w-24 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                         {item.type === 'image' ? (
                           <img src={getMediaPreview(item)} alt={item.title || `Event media ${index + 1}`} className="h-full w-full object-cover" />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#0f172a_0%,#1d4ed8_100%)] text-white">
+                          <div className="flex h-full w-full items-center justify-center bg-nss-navy text-white">
                             <Film className="h-6 w-6" />
                           </div>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-white">{item.title || item.file_name || `${item.type === 'image' ? 'Image' : 'Video'} ${index + 1}`}</p>
-                        <p className="text-xs text-slate-400">{item.source === 'google_drive' ? 'Google Drive' : 'External link'}</p>
-                        <p className="mt-1 max-w-xl truncate text-xs text-slate-500">{item.url}</p>
+                        <p className="font-bold text-slate-900">{item.title || item.file_name || `${item.type === 'image' ? 'Image' : 'Video'} ${index + 1}`}</p>
+                        <p className="text-xs text-slate-500">{item.source === 'google_drive' ? 'Google Drive' : 'External link'}</p>
+                        <p className="mt-1 max-w-xl truncate text-xs text-slate-400">{item.url}</p>
                         <Input
                           value={item.title || ''}
                           onChange={(event) => updateMediaCaption(item.id, event.target.value)}
                           placeholder="Caption / slide title"
-                          className="mt-2 border-slate-700 bg-slate-900 text-slate-100"
+                          className="mt-2 border-slate-300 bg-white text-slate-900 text-xs rounded-xl"
                         />
                       </div>
                     </div>
@@ -418,44 +418,43 @@ export function EventEditorForm({ open, onOpenChange, eventItem, authorName, onS
                       <Button
                         type="button"
                         variant="outline"
-                        className="border-cyan-500/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
+                        className="rounded-xl border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold"
                         onClick={() => setAsCover(item)}
                       >
                         Set as Cover
                       </Button>
-                      <Button type="button" variant="outline" className="border-slate-700 bg-slate-950/70 text-slate-100 hover:bg-slate-800" onClick={() => moveMediaItem(item.id, 'up')} disabled={index === 0}>
-                        <ArrowUp className="mr-2 h-4 w-4" />
+                      <Button type="button" variant="outline" className="rounded-xl border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold" onClick={() => moveMediaItem(item.id, 'up')} disabled={index === 0}>
+                        <ArrowUp className="mr-1 h-3.5 w-3.5" />
                         Up
                       </Button>
-                      <Button type="button" variant="outline" className="border-slate-700 bg-slate-950/70 text-slate-100 hover:bg-slate-800" onClick={() => moveMediaItem(item.id, 'down')} disabled={index === mediaItems.length - 1}>
-                        <ArrowDown className="mr-2 h-4 w-4" />
+                      <Button type="button" variant="outline" className="rounded-xl border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold" onClick={() => moveMediaItem(item.id, 'down')} disabled={index === mediaItems.length - 1}>
+                        <ArrowDown className="mr-1 h-3.5 w-3.5" />
                         Down
                       </Button>
-                      <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-800">
-                        <Link2 className="mr-2 h-4 w-4" />
+                      <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+                        <Link2 className="mr-1 h-3.5 w-3.5" />
                         Open
                       </a>
-                      <Button type="button" variant="outline" className="border-red-500/30 bg-red-500/10 text-red-200 hover:bg-red-500/20" onClick={() => removeMediaItem(item.id)}>
-                        <Trash2 className="mr-2 h-4 w-4" />
+                      <Button type="button" variant="outline" className="rounded-xl border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold" onClick={() => removeMediaItem(item.id)}>
+                        <Trash2 className="mr-1 h-3.5 w-3.5" />
                         Remove
                       </Button>
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-slate-400">No event media added yet. Add direct links or Google Drive links to build a sliding event gallery on the public events page.</p>
+                <p className="text-xs text-slate-500">No event media added yet. Add direct links or Google Drive links to build a sliding event gallery on the public events page.</p>
               )}
             </div>
           </div>
 
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" className="border-slate-700 bg-slate-950 text-slate-100 hover:bg-slate-800" onClick={() => onOpenChange(false)} disabled={loading}>
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <Button type="button" variant="outline" className="rounded-xl border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs" onClick={() => onOpenChange(false)} disabled={loading}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" disabled={loading}>
-              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            <OptimisticButton type="submit" className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white font-bold text-xs shadow-sm" pending={loading} pendingLabel="Saving event…">
               {eventItem ? 'Save Event' : 'Create Event'}
-            </Button>
+            </OptimisticButton>
           </div>
         </form>
       </DialogContent>

@@ -20,22 +20,22 @@ export function RoleWorkspaceActions({
 }) {
   return (
     <Card title={title} description={description}>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {actions.map((action) => {
           const Icon = action.icon
           return (
             <Link
               key={action.to}
               to={action.to}
-              className="rounded-3xl border border-slate-800 bg-slate-900/70 p-4 text-white transition-colors hover:border-cyan-400/30"
+              className="group rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-slate-900 transition-all hover:border-blue-300 hover:bg-white hover:shadow-md"
             >
-              <div className="flex items-start gap-3">
-                <div className="rounded-full bg-cyan-500/10 p-3 text-cyan-200">
-                  <Icon className="h-5 w-5" />
+              <div className="flex items-start gap-3.5">
+                <div className="rounded-xl bg-blue-50 border border-blue-100 p-2.5 text-blue-600 transition-colors group-hover:bg-nss-navy group-hover:text-white group-hover:border-nss-navy">
+                  <Icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-semibold">{action.label}</p>
-                  <p className="mt-1 text-sm leading-6 text-slate-300">{action.detail}</p>
+                  <p className="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition-colors">{action.label}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600">{action.detail}</p>
                 </div>
               </div>
             </Link>

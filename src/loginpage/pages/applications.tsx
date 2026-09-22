@@ -154,12 +154,12 @@ export default function ApplicationsPage() {
       <Card title="Admissions Workspace" description="Applications saved from the public form, review access for Admin, Headmaster, DOS, and Admissions Office.">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-700 bg-slate-900/85 p-4">
           <div>
-            <p className="text-sm font-semibold text-white">Application Intake</p>
+            <p className="system-amber-heading text-sm font-semibold text-white">Application Intake</p>
             <p className="mt-1 text-sm text-slate-300">
               {applicationsOpen ? 'Applications are currently open for new applicants.' : 'Applications are currently closed.'}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Badge className={applicationsOpen ? 'bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/15' : 'bg-rose-500/15 text-rose-200 hover:bg-rose-500/15'}>
+              <Badge className={applicationsOpen ? 'bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/15' : 'system-amber-tag'}>
                 {applicationsOpen ? 'Open for applicants' : 'Closed to applicants'}
               </Badge>
               {applicationsUpdatedAt ? <span className="text-xs text-slate-400">Updated {new Date(applicationsUpdatedAt).toLocaleString()}</span> : null}
@@ -214,17 +214,17 @@ export default function ApplicationsPage() {
                     setCommunicationNotes(application.communication_notes || '')
                     setDecisionNotes(application.decision_notes || '')
                   }}
-                  className={`w-full rounded-2xl border p-4 text-left transition-colors ${
+                  className={`w-full rounded-2xl border p-4 text-left transition-all ${
                     application.id === selectedId
-                      ? 'border-cyan-400/40 bg-cyan-500/10'
-                      : 'border-slate-700 bg-slate-900/85 hover:border-slate-500'
+                      ? 'border-nss-blue bg-blue-600/15 ring-1 ring-nss-blue/30'
+                      : 'border-slate-800 bg-slate-900/85 hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <p className="font-semibold text-white">{application.first_name} {application.last_name}</p>
-                    <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">{application.status}</Badge>
+                    <p className="text-sm font-bold text-white">{application.first_name} {application.last_name}</p>
+                    <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 text-[11px]">{application.status}</Badge>
                   </div>
-                  <p className="mt-1 text-sm text-slate-300">{application.application_id} | {application.applying_grade}</p>
+                  <p className="mt-1 text-xs text-slate-300 font-mono">{application.application_id} | {application.applying_grade}</p>
                   <p className="mt-1 text-xs text-slate-400">{application.email || 'No applicant email submitted'}</p>
                 </button>
               ))}
@@ -233,20 +233,20 @@ export default function ApplicationsPage() {
 
           <div>
             {selectedApplication ? (
-              <div className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900/85 p-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-4 rounded-2xl border border-slate-800/80 bg-slate-900/90 p-6 shadow-lg">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800/60 pb-4">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Application</p>
-                    <h3 className="mt-2 text-2xl font-bold text-white">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">Application File</p>
+                    <h3 className="mt-1 text-xl font-bold text-white">
                       {selectedApplication.first_name} {selectedApplication.last_name}
                     </h3>
-                    <p className="mt-1 text-sm text-slate-300">{selectedApplication.application_id} | {selectedApplication.applying_grade}</p>
+                    <p className="text-xs text-slate-400 font-mono">{selectedApplication.application_id} | {selectedApplication.applying_grade}</p>
                   </div>
                   <Select value={selectedApplication.status} onValueChange={handleStatusChange} disabled={working}>
-                    <SelectTrigger className="w-44 border-slate-700 bg-slate-950/80 text-slate-100">
+                    <SelectTrigger className="w-44 rounded-xl border-slate-800 bg-slate-950/80 text-xs text-slate-100">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="border-slate-700 bg-slate-950 text-slate-100">
+                    <SelectContent className="border-slate-800 bg-slate-950 text-slate-100">
                       {statusOptions.map((status) => (
                         <SelectItem key={status} value={status} className="focus:bg-slate-800 focus:text-white">
                           {status}
@@ -257,7 +257,7 @@ export default function ApplicationsPage() {
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2 text-sm text-slate-300">
+                  <div className="space-y-2 rounded-xl bg-slate-950/40 p-3.5 text-xs text-slate-300">
                     <p><span className="font-semibold text-white">Applicant Email:</span> {selectedApplication.email || 'Not provided'}</p>
                     <p><span className="font-semibold text-white">Phone:</span> {selectedApplication.phone || 'Not provided'}</p>
                     <p><span className="font-semibold text-white">Guardian:</span> {selectedApplication.guardian_name}</p>
@@ -266,11 +266,11 @@ export default function ApplicationsPage() {
                     <p><span className="font-semibold text-white">SDMS Code:</span> {selectedApplication.sdms_code || 'Not provided'}</p>
                     <p><span className="font-semibold text-white">Previous School:</span> {selectedApplication.previous_school}</p>
                   </div>
-                  <div className="space-y-2 text-sm text-slate-300">
+                  <div className="space-y-2 rounded-xl bg-slate-950/40 p-3.5 text-xs text-slate-300">
                     <p><span className="font-semibold text-white">Submitted:</span> {new Date(selectedApplication.created_at).toLocaleString()}</p>
                     <p><span className="font-semibold text-white">Last Reviewed:</span> {selectedApplication.reviewed_at ? new Date(selectedApplication.reviewed_at).toLocaleString() : 'Not reviewed yet'}</p>
                     <p><span className="font-semibold text-white">Reviewed By:</span> {selectedApplication.reviewed_by || 'Not assigned yet'}</p>
-                    <p><span className="font-semibold text-white">Score:</span> {selectedApplication.score}%</p>
+                    <p><span className="font-semibold text-white">Score:</span> <span className="font-bold text-blue-400">{selectedApplication.score}%</span></p>
                     {selectedApplication.report_link ? (
                       <p className="break-all">
                         <span className="font-semibold text-white">Report Link:</span>{' '}
@@ -278,7 +278,7 @@ export default function ApplicationsPage() {
                           href={selectedApplication.report_link}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-cyan-300 underline underline-offset-2 hover:text-cyan-200"
+                          className="text-blue-400 underline underline-offset-2 hover:text-blue-300"
                         >
                           {selectedApplication.report_file_name || 'Open report document'}
                         </a>
@@ -292,64 +292,64 @@ export default function ApplicationsPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="admin-notes">Admissions Notes</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="admin-notes" className="text-xs font-semibold text-slate-300">Internal Committee Notes</Label>
                   <Textarea
                     id="admin-notes"
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
-                    className="min-h-[120px] border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500"
-                    placeholder="Review notes, evaluation comments, and internal admissions observations."
+                    className="min-h-[100px] rounded-xl border-slate-800 bg-slate-950/80 text-xs text-slate-100 placeholder:text-slate-500"
+                    placeholder="Review notes, evaluation observations, and entrance scoring details..."
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="communication-notes">Applicant Communication</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="communication-notes" className="text-xs font-semibold text-slate-300">Applicant Direct Communication</Label>
                   <Textarea
                     id="communication-notes"
                     value={communicationNotes}
                     onChange={(event) => setCommunicationNotes(event.target.value)}
-                    className="min-h-[120px] border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500"
-                    placeholder="Track follow-up messages, calls, or next-step communication with the applicant."
+                    className="min-h-[100px] rounded-xl border-slate-800 bg-slate-950/80 text-xs text-slate-100 placeholder:text-slate-500"
+                    placeholder="Track follow-up messages or call logs..."
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="decision-notes">Decision Notes</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="decision-notes" className="text-xs font-semibold text-slate-300">Decision Letter / Official Notice</Label>
                   <Textarea
                     id="decision-notes"
                     value={decisionNotes}
                     onChange={(event) => setDecisionNotes(event.target.value)}
-                    className="min-h-[120px] border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500"
-                    placeholder="Write the formal admissions decision note that the applicant should review."
+                    className="min-h-[100px] rounded-xl border-slate-800 bg-slate-950/80 text-xs text-slate-100 placeholder:text-slate-500"
+                    placeholder="Write the formal admissions decision notice that the applicant will read in their portal..."
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-3">
-                  <Button className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" onClick={handleSaveNotes} disabled={working}>
+                <div className="flex flex-wrap gap-2.5 pt-2">
+                  <Button className="rounded-xl bg-nss-blue hover:bg-blue-600 text-white font-semibold text-xs shadow-md" onClick={handleSaveNotes} disabled={working}>
                     Save Changes
                   </Button>
                   {selectedApplication.email ? (
                     <Button
                       type="button"
                       variant="outline"
-                      className="border-slate-600 bg-slate-900/80 text-slate-100 hover:border-cyan-400/40 hover:bg-slate-800 hover:text-white"
+                      className="rounded-xl border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 text-xs"
                       asChild
                     >
                       <a
                         href={`mailto:${selectedApplication.email}?subject=${encodeURIComponent(`Application Update: ${selectedApplication.application_id}`)}&body=${encodeURIComponent(`Dear ${selectedApplication.first_name},\n\nWe are writing regarding your application ${selectedApplication.application_id}.\n\nStatus: ${selectedApplication.status}\n\nRegards,\n${accessProfile.displayName}`)}`}
                       >
-                        Contact Applicant
+                        Contact Applicant via Email
                       </a>
                     </Button>
                   ) : null}
                 </div>
 
-                {message ? <p className="text-sm text-cyan-200">{message}</p> : null}
+                {message ? <p className="text-xs font-semibold text-emerald-400">{message}</p> : null}
               </div>
             ) : (
-              <div className="rounded-2xl border border-slate-700 bg-slate-900/85 p-5 text-slate-300">
-                No applications found yet.
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/85 p-8 text-center text-xs text-slate-400">
+                No application selected. Choose a candidate from the left list.
               </div>
             )}
           </div>

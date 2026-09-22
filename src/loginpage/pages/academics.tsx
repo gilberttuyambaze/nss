@@ -329,7 +329,7 @@ export default function AcademicsPage() {
   if (loading) {
     return (
       <Card title="Academics Management" description="Loading live classes, assignments, resources, marks, and chats.">
-        <div className="rounded-3xl border border-slate-800 bg-slate-950/60 p-6 text-sm text-slate-300">Loading academic workspace...</div>
+        <div className="rounded-3xl border border-slate-200 bg-slate-50/70 p-6 text-sm text-slate-600">Loading academic workspace...</div>
       </Card>
     )
   }
@@ -346,11 +346,11 @@ export default function AcademicsPage() {
             disciplineCases={visibleDisciplineCases}
           />
 
-          <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
+          <div className="rounded-3xl border border-slate-200 bg-slate-50/70 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold text-white">Class Access Scope</h3>
-                <p className="text-sm text-slate-400">
+                <h3 className="text-lg font-bold text-slate-900">Class Access Scope</h3>
+                <p className="text-sm text-slate-600">
                   {isLeadership
                     ? 'You can move across multiple classes, subjects, and teachers.'
                     : isTeacher
@@ -368,8 +368,8 @@ export default function AcademicsPage() {
                     variant={selectedClass?.id === item.id ? 'default' : 'outline'}
                     className={
                       selectedClass?.id === item.id
-                        ? 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'
-                        : 'border-slate-700 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white'
+                        ? 'bg-nss-navy text-white shadow-xs hover:bg-nss-blue font-semibold'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-semibold'
                     }
                     onClick={() => setSelectedClassId(item.id)}
                   >
@@ -381,38 +381,38 @@ export default function AcademicsPage() {
 
             {selectedClass ? (
               <div className="mt-5 grid gap-4 xl:grid-cols-[1.4fr,1fr]">
-                <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
+                <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-lg font-semibold text-white">{selectedClass.name}</h4>
-                    <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">{selectedClass.department}</Badge>
+                    <h4 className="text-lg font-bold text-slate-900">{selectedClass.name}</h4>
+                    <Badge className="bg-slate-100 text-slate-700 border border-slate-200">{selectedClass.department}</Badge>
                   </div>
-                  <p className="mt-3 text-sm text-slate-300">
+                  <p className="mt-3 text-sm text-slate-600">
                     {selectedClassStudents.length} students · {effectiveAssignments.length} active subject assignments
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {effectiveAssignments.map((assignment) => (
-                      <Badge key={assignment.id} className="bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/15">
+                      <Badge key={assignment.id} className="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">
                         {assignment.subject_name} · {assignment.teacher_name}
                       </Badge>
                     ))}
                   </div>
                 </div>
 
-                <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-5">
-                  <h4 className="text-lg font-semibold text-white">Teacher Permission Layer</h4>
+                <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h4 className="text-lg font-bold text-slate-900">Teacher Permission Layer</h4>
                   {teacherPermissionFlags ? (
-                    <div className="mt-4 space-y-3 text-sm text-slate-300">
+                    <div className="mt-4 space-y-3 text-sm text-slate-600">
                       <p>Invite students: {teacherPermissionFlags.can_invite_students ? 'Enabled by DOS' : 'Not enabled'}</p>
                       <p>Invite parents: {teacherPermissionFlags.can_invite_parents ? 'Enabled by DOD' : 'Not enabled'}</p>
                       <p>Class change action: {teacherPermissionFlags.can_change_class ? 'Explicitly allowed' : 'Needs approval'}</p>
                     </div>
                   ) : (
-                    <p className="mt-4 text-sm text-slate-400">No teacher-specific override is active for this class selection.</p>
+                    <p className="mt-4 text-sm text-slate-500">No teacher-specific override is active for this class selection.</p>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="mt-5 rounded-3xl border border-dashed border-slate-700 bg-slate-950/50 p-6 text-sm text-slate-400">
+              <div className="mt-5 rounded-3xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-sm text-slate-500">
                 No classes are available for your current access profile yet.
               </div>
             )}
@@ -421,7 +421,7 @@ export default function AcademicsPage() {
       </Card>
 
       <Tabs defaultValue="resources" className="space-y-4">
-        <TabsList className="flex h-auto flex-wrap gap-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-2">
+        <TabsList className="flex h-auto flex-wrap gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2">
           <TabsTrigger value="resources">Resources</TabsTrigger>
           <TabsTrigger value="timetable">Timetable</TabsTrigger>
           <TabsTrigger value="marks">Marks</TabsTrigger>
@@ -525,20 +525,20 @@ export default function AcademicsPage() {
           <Card title="Academic Activity Log" description="Marks uploads, resource publishing, and classroom updates are tracked for accountability.">
             <div className="space-y-4">
               {recentActivity.length === 0 ? (
-                <div className="rounded-3xl border border-dashed border-slate-700 bg-slate-950/50 p-6 text-sm text-slate-400">
+                <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-sm text-slate-500">
                   No recent academic activity was found for this class yet.
                 </div>
               ) : null}
               {recentActivity.map((item) => (
-                <div key={item.id} className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+                <div key={item.id} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-white">{item.actor_name}</p>
-                      {item.actor_role ? <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">{item.actor_role}</Badge> : null}
+                      <p className="font-bold text-slate-900">{item.actor_name}</p>
+                      {item.actor_role ? <Badge className="bg-slate-100 text-slate-700 border border-slate-200">{item.actor_role}</Badge> : null}
                     </div>
                     <p className="text-xs text-slate-500">{new Date(item.created_at).toLocaleString()}</p>
                   </div>
-                  <p className="mt-3 text-sm text-slate-200">{item.summary}</p>
+                  <p className="mt-3 text-sm text-slate-700">{item.summary}</p>
                 </div>
               ))}
             </div>

@@ -222,9 +222,9 @@ export default function ContentPage() {
               {sectionItems.map((section) => {
                 const Icon = section.icon
                 return (
-                  <a key={section.id} href={`#${section.id}`} className="min-w-[220px] rounded-2xl border border-slate-800 bg-slate-900/70 p-4 transition-colors hover:border-cyan-400/40 hover:bg-slate-900 xl:min-w-0">
+                  <a key={section.id} href={`#${section.id}`} className="min-w-[220px] rounded-2xl border border-slate-800 bg-slate-900/70 p-4 transition-colors hover:border-nss-blue/50 hover:bg-slate-900 xl:min-w-0">
                     <div className="flex items-center gap-3">
-                      <div className="rounded-full bg-cyan-500/10 p-2 text-cyan-200">
+                      <div className="rounded-full bg-nss-blue/15 p-2 text-blue-300 border border-nss-blue/30">
                         <Icon className="h-4 w-4" />
                       </div>
                       <div>
@@ -274,7 +274,7 @@ export default function ContentPage() {
                         <p className="mt-1 text-sm text-slate-400">Manage searchable stories and the publication workflow.</p>
                       </div>
                       {canManageContentStudio ? (
-                        <Button type="button" className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" onClick={() => { setSelectedPost(null); setContentFormOpen(true) }}>
+                        <Button type="button" className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" onClick={() => { setSelectedPost(null); setContentFormOpen(true) }}>
                           <Plus className="mr-2 h-4 w-4" />
                           New Entry
                         </Button>
@@ -324,7 +324,7 @@ export default function ContentPage() {
                               <div className="flex flex-wrap items-center gap-2">
                                 <p className="font-semibold text-white">{post.title}</p>
                                 <Badge className="bg-slate-800 text-slate-200 hover:bg-slate-800">{post.type}</Badge>
-                                <Badge className={post.status === 'published' ? 'bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10' : 'bg-amber-500/10 text-amber-200 hover:bg-amber-500/10'}>{post.status}</Badge>
+                                <Badge className={post.status === 'published' ? 'bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20' : 'bg-amber-500/10 text-amber-200 hover:bg-amber-500/10'}>{post.status}</Badge>
                               </div>
                               <p className="mt-1 text-sm text-slate-300">{post.excerpt || 'No excerpt added yet.'}</p>
                               <p className="mt-2 text-xs text-slate-400">/{post.slug} | Updated {new Date(post.updated_at).toLocaleString()}</p>
@@ -355,7 +355,7 @@ export default function ContentPage() {
                         <p className="mt-1 text-sm text-slate-400">Control the live school calendar with editing, deletion, search, and sorting.</p>
                       </div>
                       {canManageContentStudio ? (
-                        <Button type="button" className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" onClick={() => { setSelectedEvent(null); setEventFormOpen(true) }}>
+                        <Button type="button" className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" onClick={() => { setSelectedEvent(null); setEventFormOpen(true) }}>
                           <Plus className="mr-2 h-4 w-4" />
                           New Event
                         </Button>
@@ -398,7 +398,7 @@ export default function ContentPage() {
                               <div className="flex flex-wrap items-center gap-2">
                                 <p className="font-semibold text-white">{eventItem.title}</p>
                                 <Badge className="bg-slate-800 text-slate-200 hover:bg-slate-800">{eventItem.category}</Badge>
-                                <Badge className={eventItem.status === 'upcoming' ? 'bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10' : 'bg-slate-800 text-slate-300 hover:bg-slate-800'}>{eventItem.status}</Badge>
+                                <Badge className={eventItem.status === 'upcoming' ? 'bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20' : 'bg-slate-800 text-slate-300 hover:bg-slate-800'}>{eventItem.status}</Badge>
                               </div>
                               <p className="mt-1 text-sm text-slate-300">{eventItem.description || 'No event description added yet.'}</p>
                               <p className="mt-2 text-xs text-slate-400">{new Date(eventItem.event_date).toLocaleDateString()} | {eventItem.location || 'Location TBD'} | {eventItem.current_attendees} attending</p>
@@ -429,7 +429,7 @@ export default function ContentPage() {
             <Card title="Governance and Board Members" description="Board profile management now sits beside the rest of your content work.">
               <div className="space-y-6">
                 <div className="grid gap-3 md:grid-cols-4">
-                  <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"><p className="text-sm text-slate-400">Total Members</p><p className="mt-2 flex items-center gap-2 text-2xl font-semibold text-white"><Users className="h-5 w-5 text-cyan-200" />{boardMembers.length}</p></div>
+                  <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"><p className="text-sm text-slate-400">Total Members</p><p className="mt-2 flex items-center gap-2 text-2xl font-semibold text-white"><Users className="h-5 w-5 text-blue-300" />{boardMembers.length}</p></div>
                   <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"><p className="text-sm text-slate-400">Teachers</p><p className="mt-2 text-2xl font-semibold text-white">{boardMembers.filter((member) => member.category === 'teacher').length}</p></div>
                   <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"><p className="text-sm text-slate-400">Leadership</p><p className="mt-2 text-2xl font-semibold text-white">{boardMembers.filter((member) => member.category === 'leader').length}</p></div>
                   <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"><p className="text-sm text-slate-400">Parents</p><p className="mt-2 text-2xl font-semibold text-white">{boardMembers.filter((member) => member.category === 'parent').length}</p></div>
@@ -442,13 +442,13 @@ export default function ContentPage() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {(['all', 'teacher', 'leader', 'parent'] as const).map((category) => (
-                      <Button key={category} type="button" variant="outline" className={boardCategory === category ? 'border-cyan-400/40 bg-cyan-500/10 text-cyan-100 hover:bg-cyan-500/10' : 'border-slate-700 bg-slate-950/70 text-slate-100 hover:bg-slate-800'} onClick={() => setBoardCategory(category)}>
+                      <Button key={category} type="button" variant="outline" className={boardCategory === category ? 'border-nss-blue/50 bg-nss-blue/15 text-blue-200 hover:bg-nss-blue/20' : 'border-slate-700 bg-slate-950/70 text-slate-100 hover:bg-slate-800'} onClick={() => setBoardCategory(category)}>
                         {category === 'all' ? 'All Categories' : getCategoryLabel(category)}
                       </Button>
                     ))}
                   </div>
                   {canManageBoard ? (
-                    <Button type="button" className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" onClick={() => { setSelectedMember(null); setBoardFormOpen(true) }}>
+                    <Button type="button" className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" onClick={() => { setSelectedMember(null); setBoardFormOpen(true) }}>
                       <Plus className="mr-2 h-4 w-4" />
                       Add Board Member
                     </Button>
@@ -463,7 +463,7 @@ export default function ContentPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-medium text-white">{member.full_name}</p>
                             <Badge className="bg-slate-800 text-slate-200 hover:bg-slate-800">{getCategoryLabel(member.category)}</Badge>
-                            <Badge className={member.is_active ? 'bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10' : 'bg-slate-800 text-slate-300 hover:bg-slate-800'}>{member.is_active ? 'Active' : 'Inactive'}</Badge>
+                            <Badge className={member.is_active ? 'bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20' : 'bg-slate-800 text-slate-300 hover:bg-slate-800'}>{member.is_active ? 'Active' : 'Inactive'}</Badge>
                           </div>
                           <p className="mt-1 text-sm text-slate-300">{member.position}</p>
                           <p className="mt-1 text-xs text-slate-400">{[member.email, member.phone, member.qualifications].filter(Boolean).join(' | ') || 'No additional profile details yet.'}</p>
@@ -523,7 +523,7 @@ export default function ContentPage() {
             </Card>
           </section>
 
-          {message ? <p className="text-sm text-cyan-200">{message}</p> : null}
+          {message ? <p className="text-sm text-blue-300">{message}</p> : null}
         </div>
       </div>
 

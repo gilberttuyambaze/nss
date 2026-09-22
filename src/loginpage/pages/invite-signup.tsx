@@ -24,9 +24,9 @@ export default function InviteSignupPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const fieldClassName =
-    'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 focus-visible:ring-cyan-400/60 focus-visible:ring-offset-slate-950'
+    'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 focus-visible:ring-nss-blue focus-visible:ring-offset-slate-950'
   const outlineButtonClassName =
-    'border-slate-600 bg-slate-900/80 text-slate-100 hover:border-cyan-400/40 hover:bg-slate-800 hover:text-white'
+    'border-slate-700 bg-slate-900/80 text-slate-100 hover:border-nss-blue/50 hover:bg-slate-800 hover:text-white'
 
   useEffect(() => {
     const loadInvite = async () => {
@@ -133,11 +133,11 @@ export default function InviteSignupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(34,211,238,0.18),_transparent_35%),linear-gradient(160deg,_#020617_0%,_#111827_48%,_#0f172a_100%)] px-4 py-12 text-white">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(9,105,232,0.18),_transparent_40%),linear-gradient(160deg,_#030e22_0%,_#082B63_50%,_#020b18_100%)] px-4 py-12 text-white">
       <div className="mx-auto flex min-h-[calc(100vh-6rem)] max-w-2xl items-center">
-        <Card className="w-full border-white/10 bg-white/8 text-white shadow-2xl shadow-cyan-950/20 backdrop-blur">
+        <Card className="w-full border-slate-700/60 bg-slate-900/80 text-white shadow-2xl shadow-nss-navy/50 backdrop-blur">
           <CardHeader>
-            <CardTitle className="text-2xl">Complete Your Invite</CardTitle>
+            <CardTitle className="text-2xl font-bold text-white">Complete Your Invite</CardTitle>
             <CardDescription className="text-slate-300">
               Create your NSS account for the invited role using this one-time secure link and enter the system directly.
             </CardDescription>
@@ -163,7 +163,7 @@ export default function InviteSignupPage() {
                   </div>
                   <div>
                     <p className="text-xs uppercase tracking-[0.2em] text-slate-400">Invited Role</p>
-                    <p className="mt-2 font-medium text-cyan-300">{invite.role}</p>
+                    <p className="mt-2 font-medium text-blue-300">{invite.role}</p>
                   </div>
                   {invite.relatedStudentName ? (
                     <div>
@@ -212,7 +212,7 @@ export default function InviteSignupPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
-                  <Button type="submit" className="bg-cyan-400 text-slate-950 hover:bg-cyan-300" disabled={submitting}>
+                  <Button type="submit" className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90" disabled={submitting}>
                     {submitting
                       ? user && user.email?.toLowerCase() === invite.email.toLowerCase()
                         ? 'Accepting Invite...'

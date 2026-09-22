@@ -1,0 +1,363 @@
+{
+  "levels": [
+    {
+      "id": 1,
+      "level_name": "Pre-primary"
+    },
+    {
+      "id": 2,
+      "level_name": "Primary"
+    },
+    {
+      "id": 3,
+      "level_name": "Secondary"
+    }
+  ],
+  "sublevels": [
+    {
+      "id": 1,
+      "level_id": 1,
+      "sublevel_name": "Nursery"
+    },
+    {
+      "id": 2,
+      "level_id": 2,
+      "sublevel_name": "Lower Primary"
+    },
+    {
+      "id": 3,
+      "level_id": 2,
+      "sublevel_name": "Upper Primary"
+    },
+    {
+      "id": 4,
+      "level_id": 3,
+      "sublevel_name": "0 Level"
+    },
+    {
+      "id": 5,
+      "level_id": 3,
+      "sublevel_name": "A Level"
+    }
+  ],
+  "classes": [
+    {
+      "id": 1,
+      "sublevel_id": 1,
+      "class_name": "Nursery 1",
+      "class_code": "N1",
+      "sublevel_name": "Nursery",
+      "level_id": 1,
+      "level_name": "Pre-primary"
+    },
+    {
+      "id": 2,
+      "sublevel_id": 1,
+      "class_name": "Nursery 2",
+      "class_code": "N2",
+      "sublevel_name": "Nursery",
+      "level_id": 1,
+      "level_name": "Pre-primary"
+    },
+    {
+      "id": 3,
+      "sublevel_id": 1,
+      "class_name": "Nursery 3",
+      "class_code": "N3",
+      "sublevel_name": "Nursery",
+      "level_id": 1,
+      "level_name": "Pre-primary"
+    },
+    {
+      "id": 4,
+      "sublevel_id": 2,
+      "class_name": "Primary 1",
+      "class_code": "P1",
+      "sublevel_name": "Lower Primary",
+      "level_id": 2,
+      "level_name": "Primary"
+    },
+    {
+      "id": 5,
+      "sublevel_id": 2,
+      "class_name": "Primary 2",
+      "class_code": "P2",
+      "sublevel_name": "Lower Primary",
+      "level_id": 2,
+      "level_name": "Primary"
+    },
+    {
+      "id": 6,
+      "sublevel_id": 2,
+      "class_name": "Primary 3",
+      "class_code": "P3",
+      "sublevel_name": "Lower Primary",
+      "level_id": 2,
+      "level_name": "Primary"
+    },
+    {
+      "id": 7,
+      "sublevel_id": 3,
+      "class_name": "Primary 4",
+      "class_code": "P4",
+      "sublevel_name": "Upper Primary",
+      "level_id": 2,
+      "level_name": "Primary"
+    },
+    {
+      "id": 8,
+      "sublevel_id": 3,
+      "class_name": "Primary 5",
+      "class_code": "P5",
+      "sublevel_name": "Upper Primary",
+      "level_id": 2,
+      "level_name": "Primary"
+    },
+    {
+      "id": 9,
+      "sublevel_id": 3,
+      "class_name": "Primary 6",
+      "class_code": "P 6",
+      "sublevel_name": "Upper Primary",
+      "level_id": 2,
+      "level_name": "Primary"
+    },
+    {
+      "id": 10,
+      "sublevel_id": 4,
+      "class_name": "Senior 1",
+      "class_code": "S1",
+      "sublevel_name": "0 Level",
+      "level_id": 3,
+      "level_name": "Secondary"
+    },
+    {
+      "id": 11,
+      "sublevel_id": 4,
+      "class_name": "Senior 2",
+      "class_code": "S2",
+      "sublevel_name": "0 Level",
+      "level_id": 3,
+      "level_name": "Secondary"
+    },
+    {
+      "id": 12,
+      "sublevel_id": 4,
+      "class_name": "Senior 3",
+      "class_code": "S3",
+      "sublevel_name": "0 Level",
+      "level_id": 3,
+      "level_name": "Secondary"
+    },
+    {
+      "id": 13,
+      "sublevel_id": 5,
+      "class_name": "Senior 4",
+      "class_code": "S4",
+      "sublevel_name": "A Level",
+      "level_id": 3,
+      "level_name": "Secondary"
+    },
+    {
+      "id": 14,
+      "sublevel_id": 5,
+      "class_name": "Senior 5",
+      "class_code": "S5",
+      "sublevel_name": "A Level",
+      "level_id": 3,
+      "level_name": "Secondary"
+    },
+    {
+      "id": 15,
+      "sublevel_id": 5,
+      "class_name": "Senior 6",
+      "class_code": "S6",
+      "sublevel_name": "A Level",
+      "level_id": 3,
+      "level_name": "Secondary"
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "category_name": "English",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 3,
+      "category_name": "Scripted Lesson",
+      "parent_category_id": null,
+      "description": "REB Multimedia Production Studio"
+    },
+    {
+      "id": 4,
+      "category_name": "Mathematics",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 5,
+      "category_name": "Physics",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 8,
+      "category_name": "Geography",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 9,
+      "category_name": "Chemistry",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 10,
+      "category_name": "Literature in English",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 11,
+      "category_name": "IBIDUKIKIJE",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 12,
+      "category_name": "ICT",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 13,
+      "category_name": "Kiswahili",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 14,
+      "category_name": "History and Citizenship",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 15,
+      "category_name": "Kinyarwanda",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 16,
+      "category_name": "Religion and Ethics",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 17,
+      "category_name": "IMIBARE",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 18,
+      "category_name": "Music dance and Drama",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 19,
+      "category_name": "IBONEZABUZIMA",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 21,
+      "category_name": "UBUGENI N'UMUCO",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 22,
+      "category_name": "French",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 23,
+      "category_name": "Category 23",
+      "parent_category_id": null,
+      "description": null
+    },
+    {
+      "id": 24,
+      "category_name": "SOCIAL STUDIES AND RELIGIOUS EDUCATION",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 25,
+      "category_name": "Creative Arts",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 26,
+      "category_name": "Physical Education and Sports",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 27,
+      "category_name": "Biology",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 28,
+      "category_name": "Entrepreneurship",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 29,
+      "category_name": "Religion and Ethics",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 30,
+      "category_name": "Fine Arts and Crafts",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 31,
+      "category_name": "Home Science",
+      "parent_category_id": null,
+      "description": ""
+    },
+    {
+      "id": 33,
+      "category_name": "Agriculture",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 34,
+      "category_name": "Music",
+      "parent_category_id": null,
+      "description": "Rwanda Basic Education Board"
+    },
+    {
+      "id": 35,
+      "category_name": "SET",
+      "parent_category_id": null,
+      "description": ""
+    }
+  ],
+  "total_books": 115
+}

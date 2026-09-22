@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint --quiet ./src",
+    "seed:campus-map": "node scripts/seed-campus-map.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "date-fns": "^3.6.0",
     "embla-carousel-react": "^8.3.0",
     "firebase": "^12.11.0",
+    "framer-motion": "11.11.17",
     "input-otp": "^1.2.4",
     "lucide-react": "^0.462.0",
     "next-themes": "^0.3.0",

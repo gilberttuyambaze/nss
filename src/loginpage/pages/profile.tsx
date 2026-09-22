@@ -179,11 +179,11 @@ export default function ProfilePage() {
             <Button
               onClick={handleSave}
               disabled={saving}
-              className="bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+              className="bg-nss-blue text-white shadow-md shadow-nss-blue/20 hover:bg-nss-blue/90"
             >
               {saving ? 'Saving profile...' : 'Save profile'}
             </Button>
-            {message ? <p className="text-sm text-cyan-200">{message}</p> : null}
+            {message ? <p className="text-sm text-blue-300">{message}</p> : null}
           </div>
         </div>
       </Card>
@@ -211,7 +211,7 @@ export default function ProfilePage() {
               Headmaster and superadmin can manage non-protected access profiles in the users workspace. Protected Digital Operations stay out of normal editing and deletion flows.
             </p>
           </div>
-          <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-4 text-cyan-100">
+          <div className="rounded-2xl border border-nss-blue/30 bg-nss-blue/10 p-4 text-blue-100">
             <p className="font-medium text-white">Digital Operations</p>
             <p className="mt-2">
               The Digital Operations account stays protected and can only adjust its own profile from this page.

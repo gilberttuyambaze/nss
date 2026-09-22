@@ -8,8 +8,21 @@ import PublicAiAssistant from '@/components/PublicAiAssistant';
 import AdminRoute from './components/AdminRoute';
 import { PermissionGate } from '@/loginpage/components/PermissionGate';
 import { RoleGate } from '@/loginpage/components/RoleGate';
+import { initAnalytics, trackPageView } from '@/lib/analytics';
+import { PageSkeleton } from '@/components/ui/skeleton';
+import AnalyticsConsentBanner from '@/components/AnalyticsConsentBanner';
+
+// Initialise analytics once at module scope (safe no-op if unconfigured)
+initAnalytics();
 
 const Index = lazy(() => import('./pages/Index'));
+const Library = lazy(() => import('./pages/Library'));
+const LibraryBooks = lazy(() => import('./pages/LibraryBooks'));
+const LibraryBookDetail = lazy(() => import('./pages/LibraryBookDetail'));
+const LibraryMyReading = lazy(() => import('./pages/LibraryMyReading'));
+const LibraryCurriculum = lazy(() => import('./pages/LibraryCurriculum'));
+const LibraryProfile = lazy(() => import('./pages/LibraryProfile'));
+const LibraryAccessGate = lazy(() => import('@/components/library/LibraryAccessGate'));
 const Enrollment = lazy(() => import('./pages/Enrollment'));
 const Events = lazy(() => import('./pages/Events'));
 const Blog = lazy(() => import('./pages/Blog'));
@@ -18,6 +31,12 @@ const BoardMembers = lazy(() => import('./pages/BoardMembers'));
 const StudentPortal = lazy(() => import('./pages/StudentPortal'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+// New public pages
+const TestimonialsPage = lazy(() => import('./pages/Testimonials'));
+const FeedbackPage = lazy(() => import('./pages/Feedback'));
+const DeveloperPage = lazy(() => import('./pages/DeveloperPage'));
+const PrivacyPage = lazy(() => import('./pages/Privacy'));
+// System pages
 const SystemLayout = lazy(() => import('@/loginpage/components/SystemLayout').then((module) => ({ default: module.SystemLayout })));
 const SystemIndexPage = lazy(() => import('@/loginpage/pages'));
 const ApplicationsPage = lazy(() => import('@/loginpage/pages/applications'));
@@ -36,6 +55,11 @@ const ControlCenterPage = lazy(() => import('@/loginpage/pages/control-center'))
 const AiHubPage = lazy(() => import('@/loginpage/pages/ai-hub'));
 const GilbertPage = lazy(() => import('@/loginpage/pages/gilbert'));
 const ProfilePage = lazy(() => import('@/loginpage/pages/profile'));
+const CampusMapManager = lazy(() => import('@/loginpage/components/CampusMapManager'));
+// New admin moderation pages
+const TestimonialsAdminPage = lazy(() => import('@/loginpage/pages/testimonials-admin'));
+const FeedbackAdminPage = lazy(() => import('@/loginpage/pages/feedback-admin'));
+const AnalyticsDashboard = lazy(() => import('@/loginpage/pages/analytics'));
 
 const queryClient = new QueryClient();
 
@@ -43,8 +67,13 @@ const ScrollManager = () => {
   const location = useLocation()
 
   useEffect(() => {
+    // Track SPA page views (no PII sent)
+    trackPageView(location.pathname + location.search)
+
     if (location.hash) {
-      const targetId = location.hash.replace('#', '')
+      const targetId = location.hash.startsWith('#facility=')
+        ? 'campus-map'
+        : location.hash.replace('#', '')
       window.setTimeout(() => {
         const target = document.getElementById(targetId)
         if (target) {
@@ -69,11 +98,7 @@ const LegacyAdminRedirect = () => <Navigate to="/system/control-center" replace 
 
 const LegacyBoardManagementRedirect = () => <Navigate to="/system/content" replace />
 
-const RouteLoader = () => (
-  <div className="flex min-h-[40vh] items-center justify-center bg-background">
-    <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-300 border-t-cyan-400" />
-  </div>
-)
+const RouteLoader = () => <PageSkeleton label="Loading NSS page" />
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -83,9 +108,16 @@ const App = () => (
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <ScrollManager />
           <PublicAiAssistant />
+          <AnalyticsConsentBanner />
           <Suspense fallback={<RouteLoader />}>
             <Routes>
               <Route path="/" element={<Index />} />
+              <Route path="/library" element={<LibraryAccessGate><Library /></LibraryAccessGate>} />
+              <Route path="/library/books" element={<LibraryAccessGate><LibraryBooks /></LibraryAccessGate>} />
+              <Route path="/library/books/:id" element={<LibraryAccessGate><LibraryBookDetail /></LibraryAccessGate>} />
+              <Route path="/library/my-reading" element={<LibraryAccessGate><LibraryMyReading /></LibraryAccessGate>} />
+              <Route path="/library/curriculum" element={<LibraryAccessGate><LibraryCurriculum /></LibraryAccessGate>} />
+              <Route path="/library/profile" element={<LibraryAccessGate><LibraryProfile /></LibraryAccessGate>} />
               <Route path="/enroll" element={<Enrollment />} />
               <Route path="/enrollment" element={<Enrollment />} />
               <Route path="/events" element={<Events />} />
@@ -96,6 +128,12 @@ const App = () => (
               <Route path="/login" element={<LoginPage />} />
               <Route path="/donation-complete" element={<DonationComplete />} />
               <Route path="/invite-signup/:token" element={<InviteSignupPage />} />
+              {/* New public pages */}
+              <Route path="/testimonials" element={<TestimonialsPage />} />
+              <Route path="/feedback" element={<FeedbackPage />} />
+              <Route path="/about-the-developer" element={<DeveloperPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              {/* Admin system */}
               <Route path="/system" element={<AdminRoute><SystemLayout /></AdminRoute>}>
                 <Route index element={<SystemIndexPage />} />
                 <Route path="applications" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'AdmissionsOfficer', 'DOS', 'HOD']}><ApplicationsPage /></RoleGate>} />
@@ -110,11 +148,18 @@ const App = () => (
                 <Route path="class-operations" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'DOS', 'HOD', 'DOD']}><ClassOperationsPage /></RoleGate>} />
                 <Route path="timetable" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'DOS', 'HOD', 'DOD']}><TimetablePage /></RoleGate>} />
                 <Route path="content" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'ContentManager', 'DOS', 'DOD', 'HOD']}><ContentPage /></RoleGate>} />
+                <Route path="campus-map" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'ContentManager']}><CampusMapManager /></RoleGate>} />
                 <Route path="discipline" element={<PermissionGate permission="manage_discipline"><DisciplinePage /></PermissionGate>} />
                 <Route path="finance" element={<PermissionGate permission="manage_finance"><FinancePage /></PermissionGate>} />
                 <Route path="invite" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'AdmissionsOfficer', 'DOS', 'DOD', 'Bursar', 'HOD', 'Teacher', 'Student', 'StudentLeader', 'Animator', 'Animatress', 'ParentLeader', 'ContentManager']}><InvitePage /></RoleGate>} />
+                {/* Moderation pages */}
+                <Route path="testimonials" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'ContentManager', 'DOS']}><TestimonialsAdminPage /></RoleGate>} />
+                <Route path="feedback" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'ContentManager', 'DOS']}><FeedbackAdminPage /></RoleGate>} />
+                {/* Analytics */}
+                <Route path="analytics" element={<RoleGate roles={['SuperAdmin', 'Headmaster', 'DOS', 'ContentManager']}><AnalyticsDashboard /></RoleGate>} />
               </Route>
               <Route path="/admin" element={<LegacyAdminRedirect />} />
+              <Route path="/admin/campus" element={<Navigate to="/system/campus-map" replace />} />
               <Route path="/admin/board-management" element={<LegacyBoardManagementRedirect />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

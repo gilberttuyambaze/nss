@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { LearningResource, SchoolSubject } from '@/types/database'
 import { Classroom } from '../types'
+import { BookOpen, Calendar, ExternalLink } from 'lucide-react'
 
 type ResourceDraft = {
   class_id: string
@@ -21,14 +22,14 @@ type ResourceDraft = {
 }
 
 const resourceTone: Record<LearningResource['type'], string> = {
-  assignment: 'bg-amber-500/15 text-amber-200',
-  exercise: 'bg-sky-500/15 text-sky-200',
-  holiday_package: 'bg-violet-500/15 text-violet-200',
-  notes: 'bg-emerald-500/15 text-emerald-200',
-  material: 'bg-cyan-500/15 text-cyan-200',
+  assignment: 'bg-amber-50 text-amber-800 border border-amber-200',
+  exercise: 'bg-blue-50 text-blue-700 border border-blue-200',
+  holiday_package: 'bg-purple-50 text-purple-700 border border-purple-200',
+  notes: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+  material: 'bg-slate-100 text-slate-700 border border-slate-200',
 }
 
-const fieldClassName = 'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500'
+const fieldClassName = 'rounded-xl border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:ring-blue-600'
 
 export function LearningResourcesPanel({
   resources,
@@ -92,24 +93,27 @@ export function LearningResourcesPanel({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {canManage ? (
-        <form onSubmit={handleSubmit} className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <h3 className="text-lg font-semibold text-white">Publish Learning Resource</h3>
-              <p className="text-sm text-slate-400">Assignments, exercises, holiday work, notes, and materials go live to the selected class.</p>
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-blue-600" />
+                Publish Learning Resource
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">Distribute coursework, lecture notes, exercises, and holiday packages.</p>
             </div>
-            <Button type="submit" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" disabled={saving}>
+            <Button type="submit" className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white font-bold text-xs shadow-xs" disabled={saving}>
               {saving ? 'Publishing...' : 'Publish Resource'}
             </Button>
           </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Select value={draft.class_id} onValueChange={(value) => setDraft((current) => ({ ...current, class_id: value }))}>
               <SelectTrigger className={fieldClassName}>
-                <SelectValue placeholder="Choose class" />
+                <SelectValue placeholder="Choose Target Class" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-slate-200 bg-white text-slate-900">
                 {classes.map((item) => (
                   <SelectItem key={item.id} value={item.id}>
                     {item.name}
@@ -129,9 +133,9 @@ export function LearningResourcesPanel({
               }}
             >
               <SelectTrigger className={fieldClassName}>
-                <SelectValue placeholder="Choose subject" />
+                <SelectValue placeholder="Choose Subject" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-slate-200 bg-white text-slate-900">
                 {subjects.map((item) => (
                   <SelectItem key={item.id} value={item.id}>
                     {item.name}
@@ -146,24 +150,24 @@ export function LearningResourcesPanel({
               <SelectTrigger className={fieldClassName}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-slate-200 bg-white text-slate-900">
                 <SelectItem value="assignment">Assignment</SelectItem>
                 <SelectItem value="exercise">Exercise</SelectItem>
                 <SelectItem value="holiday_package">Holiday Package</SelectItem>
-                <SelectItem value="notes">Notes</SelectItem>
-                <SelectItem value="material">Material</SelectItem>
+                <SelectItem value="notes">Lesson Notes</SelectItem>
+                <SelectItem value="material">Reference Material</SelectItem>
               </SelectContent>
             </Select>
             <Input
               value={draft.title}
               onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))}
-              placeholder="Resource title"
+              placeholder="Resource / Assignment Title"
               className={fieldClassName}
             />
             <Input
               value={draft.attachment_url}
               onChange={(event) => setDraft((current) => ({ ...current, attachment_url: event.target.value }))}
-              placeholder="Attachment link (optional)"
+              placeholder="Cloud link / Attachment URL"
               className={fieldClassName}
             />
             <Input
@@ -172,12 +176,12 @@ export function LearningResourcesPanel({
               onChange={(event) => setDraft((current) => ({ ...current, due_date: event.target.value }))}
               className={fieldClassName}
             />
-            <div className="md:col-span-2">
+            <div className="sm:col-span-2">
               <Textarea
                 value={draft.description}
                 onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
-                placeholder="Describe the task, learning goal, or study instruction."
-                className="min-h-[120px] border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500"
+                placeholder="Detailed instructions, homework problems, reading references, or guidance..."
+                className="min-h-[100px] rounded-xl border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400"
               />
             </div>
           </div>
@@ -186,29 +190,44 @@ export function LearningResourcesPanel({
 
       <div className="space-y-4">
         {filteredResources.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-700 bg-slate-950/50 p-6 text-sm text-slate-400">
-            No resources have been published for this class yet.
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-xs text-slate-500">
+            No learning resources published for this stream yet.
           </div>
         ) : null}
         {filteredResources.map((resource) => (
-          <div key={resource.id} className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+          <div key={resource.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-slate-300">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold text-white">{resource.title}</h3>
-                  <Badge className={resourceTone[resource.type]}>{resource.type.replace('_', ' ')}</Badge>
+                  <h4 className="text-base font-bold text-slate-900">{resource.title}</h4>
+                  <Badge className={`text-xs capitalize ${resourceTone[resource.type]}`}>
+                    {resource.type.replace('_', ' ')}
+                  </Badge>
                 </div>
-                <p className="mt-2 text-sm text-slate-400">
-                  {resource.subject_name || 'General'} · {resource.teacher_name}
+                <p className="mt-1 text-xs text-slate-500">
+                  <span className="font-semibold text-slate-800">{resource.subject_name || 'General'}</span> · Published by {resource.teacher_name}
                 </p>
               </div>
-              {resource.due_date ? <Badge className="bg-white/10 text-slate-100 hover:bg-white/10">Due {resource.due_date}</Badge> : null}
+              {resource.due_date ? (
+                <Badge className="bg-amber-50 text-amber-800 border border-amber-200 text-xs flex items-center gap-1 font-semibold">
+                  <Calendar className="h-3 w-3" />
+                  Due {resource.due_date}
+                </Badge>
+              ) : null}
             </div>
-            <p className="mt-3 text-sm leading-6 text-slate-200">{resource.description}</p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-700 whitespace-pre-line">{resource.description}</p>
             {resource.attachment_url ? (
-              <a href={resource.attachment_url} target="_blank" rel="noreferrer" className="mt-4 inline-flex text-sm font-medium text-cyan-300 hover:text-cyan-200">
-                Open attachment
-              </a>
+              <div className="mt-3.5 pt-3 border-t border-slate-100">
+                <a
+                  href={resource.attachment_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors"
+                >
+                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                  Open Coursework Attachment / External File
+                </a>
+              </div>
             ) : null}
           </div>
         ))}

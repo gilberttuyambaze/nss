@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { OptimisticButton } from '@/components/ui/optimistic-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Heart, CreditCard, Loader2, CheckCircle, Link as LinkIcon } from 'lucide-react';
+import { Heart, CreditCard, CheckCircle, Link as LinkIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { createDonation } from '@/services/firestoreService';
 import { Donation } from '@/types/database';
@@ -366,23 +367,14 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
             >
               Cancel
             </Button>
-            <Button
+            <OptimisticButton
               type="submit"
               className="flex-1 bg-orange-500 hover:bg-orange-600 focus:ring-2 focus:ring-orange-300"
-              disabled={isProcessing}
+              pending={isProcessing}
+              pendingLabel="Preparing donation…"
             >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Processing...
-                </>
-              ) : (
-                <>
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  Donate Now
-                </>
-              )}
-            </Button>
+              <><CreditCard className="mr-2 h-4 w-4" />Donate Now</>
+            </OptimisticButton>
           </div>
         </form>
 

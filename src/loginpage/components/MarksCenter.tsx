@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { MarkComment, StudentMark } from '@/types/database'
 import { Student } from '@/types/database'
 import { Classroom } from '../types'
+import { Award, MessageSquare, Send } from 'lucide-react'
 
 type MarkDraft = {
   class_id: string
@@ -23,7 +24,7 @@ type MarkDraft = {
   comment?: string
 }
 
-const fieldClassName = 'border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500'
+const fieldClassName = 'rounded-xl border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:ring-blue-600'
 
 export function MarksCenter({
   marks,
@@ -92,24 +93,27 @@ export function MarksCenter({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {canManage ? (
-        <form onSubmit={handleSubmit} className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <form onSubmit={handleSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <h3 className="text-lg font-semibold text-white">Marks and Performance</h3>
-              <p className="text-sm text-slate-400">Enter marks by class, subject, and student. Existing subject marks update automatically.</p>
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Award className="h-4 w-4 text-blue-600" />
+                Record Student Assessment Mark
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500">Enter marks by class, subject, and student. Existing scores update seamlessly.</p>
             </div>
-            <Button type="submit" className="bg-cyan-500 text-slate-950 hover:bg-cyan-400" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Mark'}
+            <Button type="submit" className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white font-bold text-xs shadow-xs" disabled={saving}>
+              {saving ? 'Saving...' : 'Record Mark'}
             </Button>
           </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Select value={draft.class_id} onValueChange={(value) => setDraft((current) => ({ ...current, class_id: value }))}>
               <SelectTrigger className={fieldClassName}>
-                <SelectValue placeholder="Class" />
+                <SelectValue placeholder="Select Class" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-slate-200 bg-white text-slate-900">
                 {classes.map((item) => (
                   <SelectItem key={item.id} value={item.id}>
                     {item.name}
@@ -129,9 +133,9 @@ export function MarksCenter({
               }}
             >
               <SelectTrigger className={fieldClassName}>
-                <SelectValue placeholder="Student" />
+                <SelectValue placeholder="Select Student" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-slate-200 bg-white text-slate-900">
                 {students.map((item) => (
                   <SelectItem key={item.id} value={item.id}>
                     {item.first_name} {item.last_name}
@@ -147,9 +151,9 @@ export function MarksCenter({
               }}
             >
               <SelectTrigger className={fieldClassName}>
-                <SelectValue placeholder="Subject" />
+                <SelectValue placeholder="Select Subject" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-slate-200 bg-white text-slate-900">
                 {subjects.map((item) => (
                   <SelectItem key={item.id} value={item.id}>
                     {item.name}
@@ -157,7 +161,7 @@ export function MarksCenter({
                 ))}
               </SelectContent>
             </Select>
-            <Input value={draft.term} onChange={(event) => setDraft((current) => ({ ...current, term: event.target.value }))} className={fieldClassName} />
+            <Input value={draft.term} onChange={(event) => setDraft((current) => ({ ...current, term: event.target.value }))} className={fieldClassName} placeholder="Term" />
             <Input
               type="number"
               min="0"
@@ -165,7 +169,7 @@ export function MarksCenter({
               value={draft.score}
               onChange={(event) => setDraft((current) => ({ ...current, score: Number(event.target.value) || 0 }))}
               className={fieldClassName}
-              placeholder="Score"
+              placeholder="Obtained Score"
             />
             <Input
               type="number"
@@ -173,19 +177,19 @@ export function MarksCenter({
               value={draft.max_score}
               onChange={(event) => setDraft((current) => ({ ...current, max_score: Number(event.target.value) || 100 }))}
               className={fieldClassName}
-              placeholder="Max score"
+              placeholder="Max Score"
             />
             <Input
               value={draft.academic_year}
               onChange={(event) => setDraft((current) => ({ ...current, academic_year: event.target.value }))}
               className={fieldClassName}
-              placeholder="Academic year"
+              placeholder="Academic Year"
             />
             <Textarea
               value={draft.comment}
               onChange={(event) => setDraft((current) => ({ ...current, comment: event.target.value }))}
-              className="min-h-[44px] border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 xl:col-span-4"
-              placeholder="Teacher performance comment"
+              className="rounded-xl border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 xl:col-span-4 min-h-[44px]"
+              placeholder="Teacher appraisal / feedback note"
             />
           </div>
         </form>
@@ -193,61 +197,82 @@ export function MarksCenter({
 
       <div className="space-y-4">
         {filteredMarks.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-700 bg-slate-950/50 p-6 text-sm text-slate-400">
-            No marks are available for this selection yet.
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-xs text-slate-500">
+            No assessment marks recorded for this selection yet.
           </div>
         ) : null}
         {filteredMarks.map((mark) => {
           const markComments = comments.filter((item) => item.mark_id === mark.id)
           const percentage = Math.round((mark.score / Math.max(mark.max_score, 1)) * 100)
           return (
-            <div key={mark.id} className="rounded-3xl border border-slate-800 bg-slate-950/60 p-5">
+            <div key={mark.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-slate-300">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg font-semibold text-white">{mark.subject_name}</h3>
-                    <Badge className="bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/15">{percentage}%</Badge>
+                    <h4 className="text-base font-bold text-slate-900">{mark.subject_name}</h4>
+                    <Badge
+                      className={`text-xs font-semibold ${
+                        percentage >= 70
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : percentage >= 50
+                            ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      }`}
+                    >
+                      {percentage}%
+                    </Badge>
                   </div>
-                  <p className="mt-2 text-sm text-slate-400">
-                    {mark.student_name} · {mark.teacher_name} · {mark.term}
+                  <p className="mt-1 text-xs text-slate-500">
+                    <span className="font-semibold text-slate-800">{mark.student_name}</span> · Teacher: {mark.teacher_name} · {mark.term} ({mark.academic_year})
                   </p>
                 </div>
                 {onOpenThread ? (
                   <Button
                     type="button"
+                    size="sm"
                     variant="outline"
-                    className="border-slate-700 bg-slate-900/80 text-slate-100 hover:bg-slate-800 hover:text-white"
+                    className="rounded-xl border-slate-300 bg-white text-slate-700 hover:border-blue-400 hover:bg-slate-50 hover:text-slate-900 text-xs font-medium"
                     onClick={() => onOpenThread(mark.subject_id)}
                   >
-                    Message Teacher
+                    <MessageSquare className="mr-1.5 h-3.5 w-3.5 text-blue-600" />
+                    Teacher Thread
                   </Button>
                 ) : null}
               </div>
-              <p className="mt-4 text-3xl font-bold text-white">
-                {mark.score}
-                <span className="ml-2 text-base font-medium text-slate-400">/ {mark.max_score}</span>
-              </p>
-              {mark.comment ? <p className="mt-3 text-sm leading-6 text-slate-200">{mark.comment}</p> : null}
+
+              <div className="mt-3 flex items-baseline gap-1 font-mono">
+                <span className="text-3xl font-extrabold text-slate-900">{mark.score}</span>
+                <span className="text-sm font-medium text-slate-500">/ {mark.max_score}</span>
+              </div>
+
+              {mark.comment ? (
+                <div className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 border border-slate-200">
+                  <span className="font-bold text-nss-navy">Teacher Appraisal:</span> {mark.comment}
+                </div>
+              ) : null}
+
               {markComments.length > 0 ? (
-                <div className="mt-4 space-y-2 rounded-2xl border border-slate-800 bg-slate-900/80 p-4">
+                <div className="mt-3 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700">
                   {markComments.map((item) => (
-                    <div key={item.id} className="text-sm text-slate-300">
-                      <span className="font-medium text-white">{item.student_name}:</span> {item.message}
+                    <div key={item.id}>
+                      <span className="font-bold text-slate-900">{item.student_name}:</span> {item.message}
                     </div>
                   ))}
                 </div>
               ) : null}
+
               {allowCommenting && onAddComment ? (
-                <div className="mt-4 flex flex-col gap-3 md:flex-row">
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Textarea
                     value={commentDrafts[mark.id] || ''}
                     onChange={(event) => setCommentDrafts((current) => ({ ...current, [mark.id]: event.target.value }))}
-                    placeholder="Respond to this mark or ask your teacher a follow-up question."
-                    className="min-h-[44px] border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500"
+                    placeholder="Respond to this mark or post a student reflection..."
+                    className="min-h-[40px] rounded-xl border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400"
                   />
                   <Button
                     type="button"
-                    className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+                    size="sm"
+                    className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white text-xs font-semibold shrink-0"
                     onClick={async () => {
                       const message = commentDrafts[mark.id]?.trim()
                       if (!message) return
@@ -255,7 +280,8 @@ export function MarksCenter({
                       setCommentDrafts((current) => ({ ...current, [mark.id]: '' }))
                     }}
                   >
-                    Add Comment
+                    <Send className="mr-1 h-3 w-3" />
+                    Submit Comment
                   </Button>
                 </div>
               ) : null}

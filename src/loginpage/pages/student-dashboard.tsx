@@ -225,7 +225,7 @@ export default function StudentDashboardPage() {
             </div>
             <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
               <p className="text-sm text-slate-400">Average Mark</p>
-              <p className="mt-2 text-2xl font-bold text-cyan-200">{averageMark}%</p>
+              <p className="mt-2 text-2xl font-bold text-nss-blue">{averageMark}%</p>
               <p className="mt-2 text-sm text-slate-300">{studentMarks.length} subject marks available</p>
             </div>
             <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
@@ -243,7 +243,7 @@ export default function StudentDashboardPage() {
                   View class resources, react to marks, message subject teachers, and read discipline notes without editing them.
                 </p>
               </div>
-              <Badge className="bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/15">{accessProfile.role}</Badge>
+              <Badge className="bg-nss-blue/15 text-blue-300 border border-nss-blue/30 hover:bg-nss-blue/20">{accessProfile.role}</Badge>
             </div>
           </div>
         </div>

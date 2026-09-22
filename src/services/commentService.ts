@@ -1,0 +1,186 @@
+/**
+ * NSS Comment Service
+ * ===================
+ * Unified moderated comment system for both testimonials and feedback.
+ *
+ * SECURITY MODEL:
+ * - Public users create comments with status='pending'.
+ * - Approved comments are readable publicly (without email).
+ * - Admin can approve, hide, or delete comments.
+ * - Email is stored but NEVER returned in public responses.
+ */
+
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  updateDoc,
+  where,
+} from 'firebase/firestore'
+import { db } from '../firebase'
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Types
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type CommentContentType = 'testimonial' | 'feedback'
+export type CommentStatus = 'pending' | 'approved' | 'hidden'
+
+export interface Comment {
+  id: string
+  content_type: CommentContentType
+  content_id: string
+  name: string
+  /** Stored but never returned publicly */
+  email?: string
+  comment: string
+  status: CommentStatus
+  created_at: string
+  updated_at: string
+}
+
+export type PublicComment = Omit<Comment, 'email'>
+
+export interface CommentSubmitInput {
+  content_type: CommentContentType
+  content_id: string
+  name: string
+  email?: string
+  comment: string
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Constants
+// ─────────────────────────────────────────────────────────────────────────────
+
+const MAX_NAME = 120
+const MAX_COMMENT = 1000
+const MAX_EMAIL = 254
+const MAX_COMMENTS_PER_ITEM = 50
+
+const commentsCol = collection(db, 'comments')
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sanitisation
+// ─────────────────────────────────────────────────────────────────────────────
+
+function sanitiseText(value: unknown, label: string, maxLen: number): string {
+  if (typeof value !== 'string' || !value.trim()) throw new Error(`${label} is required.`)
+  const cleaned = Array.from(value)
+    .map((ch) => {
+      const code = ch.charCodeAt(0)
+      return code < 32 && code !== 10 ? ' ' : ch
+    })
+    .join('')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!cleaned) throw new Error(`${label} is required.`)
+  if (cleaned.length > maxLen) throw new Error(`${label} must be ${maxLen} characters or fewer.`)
+  return cleaned
+}
+
+function sanitiseEmail(value: unknown): string | undefined {
+  if (!value || typeof value !== 'string') return undefined
+  const e = value.trim().toLowerCase()
+  if (!e) return undefined
+  if (e.length > MAX_EMAIL) throw new Error('Email address is too long.')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error('Please enter a valid email address.')
+  return e
+}
+
+function toPublicComment(c: Comment): PublicComment {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { email: _email, ...pub } = c
+  return pub
+}
+
+function nowIso() { return new Date().toISOString() }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Public API
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Submit a comment (public). Always pending. */
+export async function submitComment(input: CommentSubmitInput): Promise<string> {
+  if (!['testimonial', 'feedback'].includes(input.content_type)) {
+    throw new Error('Invalid content type.')
+  }
+  if (!input.content_id || typeof input.content_id !== 'string') {
+    throw new Error('Content ID is required.')
+  }
+  const name = sanitiseText(input.name, 'Name', MAX_NAME)
+  const email = sanitiseEmail(input.email)
+  const comment = sanitiseText(input.comment, 'Comment', MAX_COMMENT)
+
+  const now = nowIso()
+  const payload: Omit<Comment, 'id'> = {
+    content_type: input.content_type,
+    content_id: input.content_id.trim(),
+    name,
+    comment,
+    status: 'pending',
+    created_at: now,
+    updated_at: now,
+    ...(email ? { email } : {}),
+  }
+
+  const ref = await addDoc(commentsCol, payload)
+  return ref.id
+}
+
+/** Get approved comments for a public content item. Email is stripped. */
+export async function getApprovedComments(
+  contentType: CommentContentType,
+  contentId: string
+): Promise<PublicComment[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        commentsCol,
+        where('content_type', '==', contentType),
+        where('content_id', '==', contentId),
+        where('status', '==', 'approved'),
+        orderBy('created_at', 'asc'),
+        limit(MAX_COMMENTS_PER_ITEM)
+      )
+    )
+    return snap.docs.map((d) => toPublicComment({ id: d.id, ...d.data() } as Comment))
+  } catch (err) {
+    console.error('Failed to load comments:', err)
+    return []
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin API
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function getAllCommentsAdmin(
+  contentType?: CommentContentType
+): Promise<Comment[]> {
+  try {
+    const constraints = contentType
+      ? [where('content_type', '==', contentType), orderBy('created_at', 'desc')]
+      : [orderBy('created_at', 'desc')]
+    const snap = await getDocs(query(commentsCol, ...constraints))
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Comment))
+  } catch (err) {
+    console.error('Failed to load admin comments:', err)
+    return []
+  }
+}
+
+export async function updateCommentStatus(id: string, status: CommentStatus): Promise<void> {
+  await updateDoc(doc(commentsCol, id), { status, updated_at: nowIso() })
+}
+
+export async function deleteComment(id: string): Promise<void> {
+  await deleteDoc(doc(commentsCol, id))
+}
+

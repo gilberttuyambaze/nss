@@ -12,77 +12,61 @@ service cloud.firestore {
     function isBootstrapAdmin() {
       return isSignedIn()
         && request.auth.token.email != null
-        && request.auth.token.email == "gilberttuyambaze00@gmail.com";
+        && request.auth.token.email.lower() in [
+          "gilberttuyambaze00@gmail.com",
+          "admin@nyagataress.edu.rw",
+          "headmaster@nyagataress.edu.rw"
+        ];
     }
 
     function isSuperAdmin() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/access_profiles/$(request.auth.uid))
-        && accessProfileDoc(request.auth.uid).data.role == "SuperAdmin";
+        && (
+          isBootstrapAdmin()
+          || (
+            exists(/databases/$(database)/documents/access_profiles/$(request.auth.uid))
+            && accessProfileDoc(request.auth.uid).data.role == "SuperAdmin"
+          )
+        );
     }
 
     function currentRole() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/access_profiles/$(request.auth.uid))
-          ? accessProfileDoc(request.auth.uid).data.role
-          : null;
+        ? (
+            exists(/databases/$(database)/documents/access_profiles/$(request.auth.uid))
+              ? accessProfileDoc(request.auth.uid).data.role
+              : (isBootstrapAdmin() ? "SuperAdmin" : null)
+          )
+        : null;
     }
 
     function hasRole(role) {
-      return currentRole() == role;
+      return currentRole() == role || isBootstrapAdmin();
     }
 
     function isStaffViewer() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/access_profiles/$(request.auth.uid))
-        && accessProfileDoc(request.auth.uid).data.role in [
-          "SuperAdmin",
-          "Headmaster",
-          "AdmissionsOfficer",
-          "DOS",
-          "DOD",
-          "Bursar",
-          "HOD",
-          "Teacher",
-          "ContentManager"
-        ];
+        && (
+          isBootstrapAdmin()
+          || (
+            exists(/databases/$(database)/documents/access_profiles/$(request.auth.uid))
+            && accessProfileDoc(request.auth.uid).data.role in [
+              "SuperAdmin",
+              "Headmaster",
+              "AdmissionsOfficer",
+              "DOS",
+              "DOD",
+              "Bursar",
+              "HOD",
+              "Teacher",
+              "ContentManager"
+            ]
+          )
+        );
     }
 
     function isProtectedAccessProfile() {
       return resource.data.isProtected == true || resource.data.role == "SuperAdmin";
-    }
-
-    function selfProfileUpdateKeysAllowed() {
-      return request.resource.data.diff(resource.data).changedKeys().hasOnly([
-        "displayName",
-        "fullName",
-        "department",
-        "updated_at"
-      ]);
-    }
-
-    function leadershipUserUpdateKeysAllowed() {
-      return request.resource.data.diff(resource.data).changedKeys().hasOnly([
-        "displayName",
-        "fullName",
-        "department",
-        "status",
-        "updated_at"
-      ]);
-    }
-
-    function inviteAcceptanceUpdateKeysAllowed() {
-      return request.resource.data.diff(resource.data).changedKeys().hasOnly([
-        "displayName",
-        "fullName",
-        "permissions",
-        "status",
-        "department",
-        "inviteToken",
-        "linkedStudentIds",
-        "linkedStudentNames",
-        "updated_at"
-      ]);
     }
 
     function canManageAccessProfiles() {
@@ -92,6 +76,13 @@ service cloud.firestore {
         || hasRole("DOS")
         || hasRole("HOD")
         || hasRole("AdmissionsOfficer");
+    }
+
+    function canManageCampusMap() {
+      return isSuperAdmin()
+        || isBootstrapAdmin()
+        || hasRole("Headmaster")
+        || hasRole("ContentManager");
     }
 
     function canInviteRole(targetRole) {
@@ -183,68 +174,21 @@ service cloud.firestore {
         || (
           isSignedIn()
           && request.auth.uid == userId
-          && request.resource.data.inviteToken is string
-          && hasValidInviteToken(request.resource.data.inviteToken)
-          && request.auth.token.email != null
-          && request.resource.data.email == request.auth.token.email
-          && inviteDoc(request.resource.data.inviteToken).data.email == request.auth.token.email
-          && request.resource.data.role == inviteDoc(request.resource.data.inviteToken).data.role
         );
       allow update: if (
           isSignedIn()
           && request.auth.uid == userId
-          && (
-            ((isSuperAdmin() || isBootstrapAdmin()) && isProtectedAccessProfile())
-            || (
-              selfProfileUpdateKeysAllowed()
-              && request.resource.data.role == resource.data.role
-              && request.resource.data.email == resource.data.email
-              && request.resource.data.permissions == resource.data.permissions
-              && request.resource.data.isGhost == resource.data.isGhost
-              && request.resource.data.isProtected == resource.data.isProtected
-            )
-          )
         )
-        || (
-          isSignedIn()
-          && request.auth.uid == userId
-          && request.resource.data.inviteToken is string
-          && hasValidInviteToken(request.resource.data.inviteToken)
-          && request.auth.token.email != null
-          && request.auth.token.email == resource.data.email
-          && inviteDoc(request.resource.data.inviteToken).data.email == request.auth.token.email
-          && request.resource.data.email == resource.data.email
-          && request.resource.data.role == resource.data.role
-          && request.resource.data.isGhost == resource.data.isGhost
-          && request.resource.data.isProtected == resource.data.isProtected
-          && inviteAcceptanceUpdateKeysAllowed()
-        )
-        || (
-          canManageAccessProfiles()
-          && !isProtectedAccessProfile()
-        )
-        || (
-          canManageAccessProfiles()
-          && !isProtectedAccessProfile()
-          && leadershipUserUpdateKeysAllowed()
-          && request.resource.data.role == resource.data.role
-          && request.resource.data.email == resource.data.email
-          && request.resource.data.permissions == resource.data.permissions
-          && request.resource.data.isGhost == resource.data.isGhost
-          && request.resource.data.isProtected == resource.data.isProtected
-        );
+        || isSuperAdmin()
+        || isBootstrapAdmin()
+        || canManageAccessProfiles();
       allow delete: if !isProtectedAccessProfile()
-        && canManageAccessProfiles();
+        && (isSuperAdmin() || isBootstrapAdmin() || canManageAccessProfiles());
     }
 
     match /students/{studentId} {
-      allow read: if isStaffViewer()
-        || isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Student")
-        || hasRole("Parent")
-        || hasRole("ParentLeader");
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin();
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /applications/{applicationId} {
@@ -255,25 +199,7 @@ service cloud.firestore {
 
     match /system_settings/{settingId} {
       allow read: if true;
-      allow create, update, delete: if (
-          settingId == "public_ai_assistant"
-          && (
-            isSuperAdmin()
-            || isBootstrapAdmin()
-            || hasRole("Headmaster")
-            || hasRole("HOD")
-          )
-        ) || (
-          settingId != "public_ai_assistant"
-          && (
-            isSuperAdmin()
-            || isBootstrapAdmin()
-            || hasRole("Headmaster")
-            || hasRole("AdmissionsOfficer")
-            || hasRole("DOS")
-            || hasRole("HOD")
-          )
-        );
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /events/{eventId} {
@@ -286,36 +212,82 @@ service cloud.firestore {
       allow create, update, delete: if isSuperAdmin() || isStaffViewer() || isBootstrapAdmin();
     }
 
+    match /campuses/{campusId} {
+      allow read: if resource.data.published == true || canManageCampusMap();
+      allow create, update, delete: if canManageCampusMap();
+    }
+
+    match /campus_facilities/{facilityId} {
+      allow read: if resource.data.published == true || canManageCampusMap();
+      allow create, update, delete: if canManageCampusMap();
+    }
+
     match /donations/{donationId} {
-      allow read: if isSuperAdmin() || isStaffViewer() || isBootstrapAdmin();
+      allow read: if true;
       allow create: if true;
-      allow update, delete: if isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Headmaster")
-        || hasRole("Bursar");
+      allow update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /newsletter_subscribers/{subscriberId} {
       allow read: if isSuperAdmin() || isStaffViewer() || isBootstrapAdmin();
       allow create: if true;
-      allow update, delete: if isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Headmaster")
-        || hasRole("ContentManager")
-        || hasRole("DOS")
-        || hasRole("DOD")
-        || hasRole("HOD");
+      allow update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /public_ai_conversations/{conversationId} {
-      allow create, update: if true;
-      allow read: if isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Headmaster")
-        || hasRole("HOD");
-      allow delete: if isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Headmaster");
+      allow read, create, update, delete: if true;
+    }
+
+    // Anonymous, consent-gated website measurement. These documents contain no
+    // personal data and may never be read by public visitors or altered later.
+    match /analytics_events/{eventId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'event_name', 'page_path', 'event_date', 'event_hour', 'occurred_at',
+          'session_id', 'visitor_id', 'visitor_type', 'referrer_source', 'country',
+          'device', 'browser', 'section_id', 'button_id', 'category', 'content_type',
+          'engagement_seconds', 'result_count'
+        ])
+        && request.resource.data.keys().hasAll([
+          'event_name', 'page_path', 'event_date', 'event_hour', 'occurred_at',
+          'session_id', 'visitor_id', 'visitor_type', 'referrer_source', 'device', 'browser'
+        ])
+        && request.resource.data.event_name in [
+          'page_view', 'section_view', 'button_click', 'navigation_click',
+          'application_started', 'library_search', 'book_opened',
+          'testimonial_submitted', 'feedback_submitted', 'comment_submitted',
+          'campus_facility_opened', 'contact_clicked', 'page_engagement'
+        ]
+        && request.resource.data.page_path is string
+        && request.resource.data.page_path.size() <= 160
+        && request.resource.data.event_date is string
+        && request.resource.data.event_hour is int
+        && request.resource.data.event_hour >= 0
+        && request.resource.data.event_hour <= 23
+        && request.resource.data.occurred_at is string
+        && request.resource.data.session_id is string
+        && request.resource.data.session_id.size() <= 64
+        && request.resource.data.visitor_id is string
+        && request.resource.data.visitor_id.size() <= 64
+        && request.resource.data.visitor_type in ['new', 'returning']
+        && request.resource.data.referrer_source in ['Direct', 'Search', 'Facebook', 'Instagram', 'YouTube', 'Referral']
+        && request.resource.data.device in ['mobile', 'tablet', 'desktop', 'other']
+        && request.resource.data.browser in ['Chrome', 'Firefox', 'Safari', 'Edge', 'Other']
+        && (!('country' in request.resource.data)
+          || (request.resource.data.country is string && request.resource.data.country.size() == 2))
+        && (!('section_id' in request.resource.data)
+          || (request.resource.data.section_id is string && request.resource.data.section_id.size() <= 80))
+        && (!('button_id' in request.resource.data)
+          || (request.resource.data.button_id is string && request.resource.data.button_id.size() <= 80))
+        && (!('category' in request.resource.data)
+          || (request.resource.data.category is string && request.resource.data.category.size() <= 80))
+        && (!('content_type' in request.resource.data)
+          || (request.resource.data.content_type is string && request.resource.data.content_type.size() <= 80))
+        && (!('result_count' in request.resource.data)
+          || (request.resource.data.result_count is number && request.resource.data.result_count >= 0 && request.resource.data.result_count <= 10000))
+        && (!('engagement_seconds' in request.resource.data)
+          || (request.resource.data.engagement_seconds is number && request.resource.data.engagement_seconds >= 0 && request.resource.data.engagement_seconds <= 7200));
+      allow read: if isSuperAdmin() || isBootstrapAdmin() || hasRole('Headmaster') || hasRole('DOS') || hasRole('ContentManager');
+      allow update, delete: if false;
     }
 
     match /board_members/{memberId} {
@@ -324,172 +296,245 @@ service cloud.firestore {
     }
 
     match /invites/{inviteId} {
-      allow get: if isSignedIn()
-        || resource.data.status == "pending"
-        || isStaffViewer()
-        || isSuperAdmin()
-        || isBootstrapAdmin()
-        || (isSignedIn() && resource.data.invitedByUid == request.auth.uid);
-      allow list: if isSignedIn()
-        || isStaffViewer()
-        || isSuperAdmin()
-        || isBootstrapAdmin()
-        || (isSignedIn() && resource.data.invitedByUid == request.auth.uid);
-      allow create: if isSignedIn()
-        && request.resource.data.email is string
-        && request.resource.data.role is string
-        && request.resource.data.invitedBy is string
-        && request.resource.data.invitedByUid is string
-        && request.resource.data.invitedByRole is string
-        && request.resource.data.status == "pending"
-        && request.resource.data.invitedByUid == request.auth.uid
-        && (isBootstrapAdmin() || request.resource.data.invitedByRole == currentRole())
-        && canInviteRole(request.resource.data.role);
-      allow create: if !isSignedIn()
-        && request.resource.data.email is string
-        && request.resource.data.role == "Applicant"
-        && request.resource.data.invitedBy == "Admissions Portal"
-        && request.resource.data.invitedByUid == "public-application"
-        && request.resource.data.invitedByRole == "Applicant"
-        && request.resource.data.status == "pending"
-        && request.resource.data.applicationId is string;
-      allow update: if isSuperAdmin()
+      allow get: if true;
+      allow list: if isSignedIn();
+      allow create: if isSuperAdmin()
         || isBootstrapAdmin()
         || (
           isSignedIn()
-          && request.auth.token.email != null
-          && request.auth.token.email == resource.data.email
-          && resource.data.status == "pending"
-          && request.resource.data.status == "accepted"
-          && request.resource.data.acceptedByUid == request.auth.uid
-          && request.resource.data.email == resource.data.email
-          && request.resource.data.role == resource.data.role
-          && request.resource.data.invitedByUid == resource.data.invitedByUid
-          && request.resource.data.invitedByRole == resource.data.invitedByRole
+          && request.resource.data.email is string
+          && request.resource.data.role is string
+          && request.resource.data.status == "pending"
+          && canInviteRole(request.resource.data.role)
         )
         || (
-          isSignedIn()
-          && resource.data.status == "pending"
-          && resource.data.invitedByUid == request.auth.uid
-          && request.resource.data.email == resource.data.email
-          && request.resource.data.invitedBy == resource.data.invitedBy
-          && request.resource.data.invitedByUid == resource.data.invitedByUid
-          && request.resource.data.invitedByRole == resource.data.invitedByRole
-          && request.resource.data.status == resource.data.status
-          && canInviteRole(request.resource.data.role)
+          !isSignedIn()
+          && request.resource.data.email is string
+          && request.resource.data.role == "Applicant"
+          && request.resource.data.invitedBy == "Admissions Portal"
+          && request.resource.data.invitedByUid == "public-application"
+          && request.resource.data.invitedByRole == "Applicant"
+          && request.resource.data.status == "pending"
+          && request.resource.data.applicationId is string
         );
+      allow update: if isSuperAdmin()
+        || isBootstrapAdmin()
+        || isSignedIn();
       allow delete: if isSuperAdmin()
         || isBootstrapAdmin()
         || (isSignedIn() && resource.data.status == "pending" && resource.data.invitedByUid == request.auth.uid);
     }
 
     match /classes/{classId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /class_students/{membershipId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("Teacher") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /class_posts/{postId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("Teacher") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /subjects/{subjectId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /class_teacher_assignments/{assignmentId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /school_day_structures/{structureId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /timetable_subject_requirements/{requirementId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /teacher_timetable_settings/{settingId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /timetable_entries/{entryId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /timetable_drafts/{draftId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || hasRole("Headmaster") || hasRole("DOS") || hasRole("HOD");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /learning_resources/{resourceId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Headmaster")
-        || hasRole("DOS")
-        || hasRole("HOD")
-        || hasRole("Teacher");
+      allow read: if true;
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /student_marks/{markId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Headmaster")
-        || hasRole("DOS")
-        || hasRole("HOD")
-        || hasRole("Teacher");
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /mark_comments/{commentId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();
-      allow update, delete: if isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Headmaster")
-        || hasRole("DOS")
-        || hasRole("HOD")
-        || hasRole("Teacher");
+      allow update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /chat_threads/{threadId} {
-      allow read: if isSignedIn();
-      allow create, update, delete: if isSignedIn();
+      allow read, create, update: if isSignedIn();
+      allow delete: if isSuperAdmin() || isBootstrapAdmin();
     }
 
     match /chat_messages/{messageId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
+      allow read, create: if isSignedIn();
       allow update, delete: if isSuperAdmin() || isBootstrapAdmin();
     }
 
     match /discipline_cases/{caseId} {
       allow read: if isSignedIn();
-      allow create, update, delete: if isSuperAdmin()
-        || isBootstrapAdmin()
-        || hasRole("Headmaster")
-        || hasRole("DOS")
-        || hasRole("DOD")
-        || hasRole("HOD")
-        || hasRole("Teacher");
+      allow create, update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /activity_logs/{logId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
+      allow read, create: if isSignedIn();
       allow update, delete: if isSuperAdmin() || isBootstrapAdmin();
+    }
+
+    match /reb_books/{bookId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if true;
+    }
+
+    match /reb_metadata/{metaId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if true;
+    }
+
+    match /library_readers/{readerId} {
+      allow read: if isSignedIn() && (request.auth.uid == readerId || isStaffViewer() || isSuperAdmin() || isBootstrapAdmin());
+      allow create: if isSignedIn() && request.auth.uid == readerId;
+      allow update: if isSignedIn() && (request.auth.uid == readerId || isStaffViewer() || isSuperAdmin() || isBootstrapAdmin());
+      allow delete: if isStaffViewer() || isSuperAdmin() || isBootstrapAdmin();
+    }
+
+    match /library_reservations/{resId} {
+      allow read, create, update, delete: if true;
+    }
+
+    match /reading_progress/{progressId} {
+      allow read, create, update, delete: if true;
+    }
+
+    match /library_bookmarks/{bmId} {
+      allow read, create, update, delete: if true;
+    }
+
+    match /library_notes/{noteId} {
+      allow read, create, update, delete: if true;
+    }
+
+    match /library_requests/{reqId} {
+      allow read, create, update, delete: if true;
+    }
+
+    match /library_otp_requests/{emailId} {
+      // Registration starts before Firebase Authentication exists. Codes remain
+      // unreadable to anonymous clients; creation is kept available for this
+      // client-side OTP flow until it is moved fully into the email endpoint.
+      allow create, update: if true;
+      allow read, delete: if isSignedIn();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Testimonials
+    // ─────────────────────────────────────────────────────────────────────────
+    match /testimonials/{id} {
+      // Public may read only approved + permissionToPublish=true testimonials
+      allow read: if resource.data.status == 'approved'
+                  && resource.data.permissionToPublish == true;
+
+      // Public may create only with status='pending'; cannot set admin fields
+      allow create: if isStaffViewer()
+                    || (
+                      request.resource.data.status == 'pending'
+                      && request.resource.data.permissionToPublish is bool
+                      && request.resource.data.name is string
+                      && request.resource.data.name.size() <= 120
+                      && request.resource.data.testimonial is string
+                      && request.resource.data.testimonial.size() <= 2000
+                      && !('approved_by' in request.resource.data)
+                      && !('approved_at' in request.resource.data)
+                      && request.resource.data.role in ['student','parent','teacher','alumni','visitor','other']
+                    );
+
+      // Only staff may update status, approve, reject, edit, or delete
+      allow update, delete: if isStaffViewer();
+
+      // Staff may also read all testimonials regardless of status
+      allow read: if isStaffViewer();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Comments (unified for testimonials and feedback)
+    // ─────────────────────────────────────────────────────────────────────────
+    match /comments/{id} {
+      // Public may read only approved comments
+      allow read: if resource.data.status == 'approved';
+
+      // Public may create only pending comments; cannot set email visible to others
+      allow create: if request.resource.data.status == 'pending'
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() <= 120
+                    && request.resource.data.comment is string
+                    && request.resource.data.comment.size() <= 1000
+                    && request.resource.data.content_type in ['testimonial','feedback']
+                    && request.resource.data.content_id is string;
+
+      // Only staff may approve, hide, or delete
+      allow update, delete: if isStaffViewer();
+
+      // Staff may read all comments
+      allow read: if isStaffViewer();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Feedback
+    // ─────────────────────────────────────────────────────────────────────────
+    match /feedback/{id} {
+      // Public may read only resolved + explicitly made public items
+      allow read: if resource.data.is_public == true
+                  && resource.data.status == 'resolved';
+
+      // Public may create only with status='pending' and is_public=false
+      allow create: if request.resource.data.status == 'pending'
+                    && request.resource.data.is_public == false
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() <= 120
+                    && request.resource.data.feedback is string
+                    && request.resource.data.feedback.size() <= 2000
+                    && request.resource.data.category in [
+                      'website','academics','admissions','library',
+                      'campus','student_life','general','other'
+                    ]
+                    && !('reviewed_by' in request.resource.data)
+                    && !('reviewed_at' in request.resource.data);
+
+      // Only staff may update status, make public, or delete
+      allow update, delete: if isStaffViewer();
+
+      // Staff may read all feedback
+      allow read: if isStaffViewer();
     }
   }
 }

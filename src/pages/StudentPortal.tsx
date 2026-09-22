@@ -1,17 +1,18 @@
 import React, { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, Link } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Search, FileText, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
+import { Search, FileText, Clock, CheckCircle, XCircle, AlertCircle, Sparkles, ArrowRight, ArrowLeft } from 'lucide-react'
 import { getApplicationByApplicationId } from '@/services/firestoreService'
 import { Application } from '@/types/database'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import Seo from '@/components/Seo'
+import { ScrollReveal } from '@/components/ScrollReveal'
 
 const StudentPortal: React.FC = () => {
   const [searchParams] = useSearchParams()
@@ -70,51 +71,51 @@ const StudentPortal: React.FC = () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Clock className="h-5 w-5 text-yellow-600" />
+        return <Clock className="h-5 w-5 text-amber-600" />
       case 'review':
-        return <AlertCircle className="h-5 w-5 text-blue-600" />
+        return <AlertCircle className="h-5 w-5 text-nss-blue" />
       case 'admitted':
-        return <CheckCircle className="h-5 w-5 text-green-600" />
+        return <CheckCircle className="h-5 w-5 text-emerald-600" />
       case 'rejected':
-        return <XCircle className="h-5 w-5 text-red-600" />
+        return <XCircle className="h-5 w-5 text-rose-600" />
       case 'waitlist':
-        return <Clock className="h-5 w-5 text-orange-600" />
+        return <Clock className="h-5 w-5 text-amber-600" />
       default:
-        return <FileText className="h-5 w-5 text-gray-600" />
+        return <FileText className="h-5 w-5 text-slate-600" />
     }
   }
 
-  const getStatusColor = (status: string) => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800'
+        return <Badge className="bg-amber-100 text-amber-900 border border-amber-200">Pending Review</Badge>
       case 'review':
-        return 'bg-blue-100 text-blue-800'
+        return <Badge className="bg-blue-100 text-nss-blue border border-blue-200">Under Committee Review</Badge>
       case 'admitted':
-        return 'bg-green-100 text-green-800'
+        return <Badge className="bg-emerald-100 text-emerald-800 border border-emerald-300">Admission Offered</Badge>
       case 'rejected':
-        return 'bg-red-100 text-red-800'
+        return <Badge className="bg-rose-100 text-rose-800 border border-rose-300">Not Admitted</Badge>
       case 'waitlist':
-        return 'bg-orange-100 text-orange-800'
+        return <Badge className="bg-amber-100 text-amber-800 border border-amber-300">Waitlisted</Badge>
       default:
-        return 'bg-gray-100 text-gray-800'
+        return <Badge className="bg-slate-100 text-slate-800">Submitted</Badge>
     }
   }
 
   const getStatusMessage = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'Your application has been received and is awaiting initial review.'
+        return 'Your application has been received and is queued for preliminary review by our admissions department.'
       case 'review':
-        return 'Your application is currently under review by our admissions team.'
+        return 'Your application is actively being evaluated by the Academic Committee and the Director of Studies.'
       case 'admitted':
-        return 'Congratulations. A final admission decision has been made. Please review your decision section below.'
+        return 'Congratulations! An offer of admission has been granted. Please review your decision notice and complete registration.'
       case 'rejected':
-        return 'A final admissions decision has been recorded. Please review the decision section below for the school note.'
+        return 'A final admissions decision has been recorded. Please read the note below from the school leadership.'
       case 'waitlist':
-        return 'Your application has been placed on our waitlist. We will contact you if a spot becomes available.'
+        return 'Your application has been placed on the admissions waitlist. We will notify you if an opening becomes available.'
       default:
-        return 'Status information is not available.'
+        return 'Status information is being processed.'
     }
   }
 
@@ -123,175 +124,207 @@ const StudentPortal: React.FC = () => {
   return (
     <>
       <Seo
-        title="Applicant Portal | Nyagatare Secondary School"
-        description="Track your application, review admissions decisions, and continue applicant onboarding through the Nyagatare Secondary School applicant portal."
+        title="Applicant Portal & Decision Tracker | Nyagatare Secondary School"
+        description="Track your application status, review admissions decisions, and continue onboarding through the official Nyagatare Secondary School applicant portal."
         path="/applicant-portal"
         robots="noindex,nofollow"
       />
       <Header />
       <main id="main-content" className="min-h-screen bg-[linear-gradient(180deg,#f8fafc_0%,#fffdf7_100%)] pb-20 pt-32">
-        <div className="container mx-auto max-w-4xl px-4">
-          <div className="mb-12 rounded-[2rem] border border-slate-200 bg-white/90 px-6 py-10 text-center shadow-sm sm:px-10">
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-amber-700">Applicant Portal</p>
-            <h1 className="mb-4 mt-4 text-4xl font-bold text-slate-900 md:text-5xl">Applicant Decision Portal</h1>
-            <p className="mx-auto max-w-3xl text-lg text-slate-600 md:text-xl">Track your application status and review admissions decisions in a clean, mobile-friendly space.</p>
-          </div>
+        <div className="container mx-auto max-w-4xl px-4 sm:px-6">
+          {/* Header Banner */}
+          <ScrollReveal animation="fade-up">
+            <div className="mb-10 rounded-[2.5rem] border border-slate-200/80 bg-white/95 px-6 py-10 text-center shadow-lg sm:px-10">
+              <div className="mb-4 flex items-center justify-center">
+                <Link to="/" className="inline-flex items-center text-sm font-semibold text-nss-navy hover:text-nss-blue transition-colors">
+                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  Back to NSS Home
+                </Link>
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-nss-navy/15 bg-nss-navy/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.25em] text-nss-navy mb-4">
+                <Sparkles className="h-3.5 w-3.5 text-nss-blue" />
+                Admissions Status Tracker
+              </div>
+              <h1 className="text-4xl font-extrabold text-slate-900 md:text-5xl tracking-tight">
+                Applicant Decision Portal
+              </h1>
+              <p className="mx-auto mt-4 max-w-2xl text-base text-slate-600 md:text-lg leading-relaxed">
+                Check real-time admissions status, view decision letters, and activate your student account.
+              </p>
+            </div>
+          </ScrollReveal>
 
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Search className="mr-2 h-5 w-5" />
-                Track Your Application
-              </CardTitle>
-              <CardDescription>
-                Enter your application ID to view your current status and any decision letter from the admissions office.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSearch} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="applicationId">Application ID</Label>
-                  <Input
-                    id="applicationId"
-                    name="applicationId"
-                    autoComplete="off"
-                    placeholder="e.g., APP-2026-123456"
-                    value={applicationId}
-                    onChange={(event) => setApplicationId(event.target.value)}
-                    className="max-w-md"
-                  />
-                  <p className="text-sm text-gray-500">
-                    Use the application ID you received after submitting your admissions form.
-                  </p>
-                </div>
-
-                {error ? (
-                  <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                ) : null}
-
-                <Button type="submit" disabled={loading}>
-                  {loading ? 'Searching...' : 'Track Application'}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-
-          {application ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  <span>Application Details</span>
-                  <Badge className={getStatusColor(application.status)}>{application.status.toUpperCase()}</Badge>
+          {/* Search Application Form */}
+          <ScrollReveal animation="fade-up" delay={50}>
+            <Card className="mb-8 rounded-[2rem] border border-slate-200/80 bg-white shadow-md">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center text-xl font-bold text-slate-900">
+                  <Search className="mr-2.5 h-5 w-5 text-nss-blue" />
+                  Track Your Application
                 </CardTitle>
+                <CardDescription className="text-sm text-slate-600">
+                  Enter the unique tracking ID assigned upon form submission (e.g. <span className="font-mono font-medium text-nss-navy">APP-2026-XXXXXX</span>).
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="flex items-start space-x-4 rounded-lg bg-gray-50 p-4">
-                  {getStatusIcon(application.status)}
-                  <div>
-                    <h3 className="font-semibold text-gray-900">Current Status</h3>
-                    <p className="text-gray-600">{getStatusMessage(application.status)}</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                  <div>
-                    <h4 className="mb-3 font-semibold text-gray-900">Personal Information</h4>
-                    <div className="space-y-2 text-sm">
-                      <div><span className="font-medium">Name:</span> {application.first_name} {application.last_name}</div>
-                      <div><span className="font-medium">Application ID:</span> {application.application_id}</div>
-                      <div><span className="font-medium">Grade Applying For:</span> {application.applying_grade}</div>
-                      <div><span className="font-medium">Academic Year:</span> {application.academic_year}</div>
-                      <div><span className="font-medium">Previous School:</span> {application.previous_school}</div>
+              <CardContent className="p-6 pt-2">
+                <form onSubmit={handleSearch} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="applicationId" className="text-sm font-semibold text-slate-800">
+                      Application Tracking ID
+                    </Label>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                      <Input
+                        id="applicationId"
+                        name="applicationId"
+                        autoComplete="off"
+                        placeholder="e.g. APP-2026-123456"
+                        value={applicationId}
+                        onChange={(event) => setApplicationId(event.target.value)}
+                        className="rounded-xl border-slate-200 font-mono focus-visible:ring-nss-blue sm:max-w-md"
+                      />
+                      <Button
+                        type="submit"
+                        disabled={loading}
+                        className="bg-nss-navy hover:bg-nss-blue text-white font-semibold rounded-xl px-6 shadow-md transition-all"
+                      >
+                        {loading ? 'Verifying...' : 'Track Application'}
+                      </Button>
                     </div>
                   </div>
 
-                  <div>
-                    <h4 className="mb-3 font-semibold text-gray-900">Application Timeline</h4>
-                    <div className="space-y-2 text-sm">
-                      <div><span className="font-medium">Submitted:</span> {new Date(application.created_at).toLocaleDateString()}</div>
-                      {application.reviewed_at ? (
-                        <div><span className="font-medium">Last Reviewed:</span> {new Date(application.reviewed_at).toLocaleDateString()}</div>
-                      ) : null}
-                      {application.reviewed_by ? (
-                        <div><span className="font-medium">Reviewed By:</span> {application.reviewed_by}</div>
-                      ) : null}
-                      {application.score > 0 ? (
-                        <div><span className="font-medium">Score:</span> {application.score}%</div>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-
-                {decisionMessage ? (
-                  <section id="decision-section" className="scroll-mt-28">
-                    <h4 className="mb-2 font-semibold text-gray-900">Decision Section</h4>
-                    <div
-                      className={`rounded-lg p-4 text-sm ${
-                        application.status === 'admitted'
-                          ? 'bg-green-50 text-green-900'
-                          : application.status === 'rejected'
-                            ? 'bg-red-50 text-red-900'
-                            : 'bg-blue-50 text-gray-700'
-                      }`}
-                    >
-                      <p className="font-semibold">
-                        {application.status === 'admitted'
-                          ? 'Congratulations'
-                          : application.status === 'rejected'
-                            ? 'Decision Notice'
-                            : 'Admissions Update'}
-                      </p>
-                      <p className="mt-2">{decisionMessage}</p>
-                    </div>
-                  </section>
-                ) : null}
-
-                <div className="border-t pt-4">
-                  <h4 className="mb-2 font-semibold text-gray-900">What's Next?</h4>
-                  <div className="text-sm text-gray-600">
-                    {application.status === 'pending' ? (
-                      <p>Your application is in the queue for review. We will update the status once our admissions team begins the evaluation process.</p>
-                    ) : null}
-                    {application.status === 'review' ? (
-                      <p>Our admissions team is carefully reviewing your application. This process typically takes 5 to 10 business days.</p>
-                    ) : null}
-                    {application.status === 'admitted' ? (
-                      <div className="space-y-2">
-                        <p>Please review your decision section above, then continue with account creation to access the applicant system.</p>
-                        {application.applicant_signup_url ? (
-                          <a
-                            href={application.applicant_signup_url}
-                            className="inline-flex rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
-                          >
-                            Create Applicant Account
-                          </a>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    {application.status === 'waitlist' ? (
-                      <p>You are currently on the waitlist. Continue checking this portal for updates from the admissions office.</p>
-                    ) : null}
-                    {application.status === 'rejected' ? (
-                      <p>Please review the decision section above. If you need clarification, contact the admissions office using the details below.</p>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="rounded-lg bg-blue-50 p-4">
-                  <h4 className="mb-2 font-semibold text-gray-900">Need Help?</h4>
-                  <p className="mb-2 text-sm text-gray-600">
-                    If you have questions about your application status, please contact our admissions office:
-                  </p>
-                  <div className="text-sm text-gray-600">
-                    <div>Email: admissions@nyagataress.edu.rw</div>
-                    <div>Phone: +250 788 123 456</div>
-                    <div>Hours: Monday - Friday, 8:00 AM - 5:00 PM</div>
-                  </div>
-                </div>
+                  {error ? (
+                    <Alert variant="destructive" className="rounded-xl border-rose-200 bg-rose-50 text-rose-800">
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  ) : null}
+                </form>
               </CardContent>
             </Card>
+          </ScrollReveal>
+
+          {/* Result Card */}
+          {application ? (
+            <ScrollReveal animation="fade-up" delay={80}>
+              <Card className="overflow-hidden rounded-[2.5rem] border border-slate-200/80 bg-white shadow-xl">
+                <div className="h-3 w-full bg-[linear-gradient(90deg,#082B63_0%,#0969E8_50%,#159447_100%)]" />
+                <CardHeader className="border-b border-slate-100 bg-slate-50/40 p-6 sm:p-8">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Application Record</p>
+                      <CardTitle className="mt-1 text-2xl font-bold text-slate-900">
+                        {application.first_name} {application.last_name}
+                      </CardTitle>
+                    </div>
+                    {getStatusBadge(application.status)}
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-8 p-6 sm:p-8">
+                  {/* Status Banner */}
+                  <div className="flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5">
+                    <div className="rounded-xl bg-white p-2.5 shadow-sm">
+                      {getStatusIcon(application.status)}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">Official Status Notice</h3>
+                      <p className="mt-1 text-sm text-slate-600 leading-relaxed">{getStatusMessage(application.status)}</p>
+                    </div>
+                  </div>
+
+                  {/* Information Grid */}
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <div className="rounded-2xl border border-slate-100 bg-slate-50/40 p-5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-nss-navy mb-3">Applicant Profile</h4>
+                      <div className="space-y-2 text-sm text-slate-700">
+                        <div><span className="font-semibold text-slate-900">Tracking ID:</span> <span className="font-mono text-xs">{application.application_id}</span></div>
+                        <div><span className="font-semibold text-slate-900">Grade Level:</span> {application.applying_grade}</div>
+                        <div><span className="font-semibold text-slate-900">Academic Year:</span> {application.academic_year}</div>
+                        <div><span className="font-semibold text-slate-900">Previous School:</span> {application.previous_school}</div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-100 bg-slate-50/40 p-5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-nss-navy mb-3">Evaluation Timeline</h4>
+                      <div className="space-y-2 text-sm text-slate-700">
+                        <div><span className="font-semibold text-slate-900">Submitted:</span> {new Date(application.created_at).toLocaleDateString()}</div>
+                        {application.reviewed_at ? (
+                          <div><span className="font-semibold text-slate-900">Reviewed On:</span> {new Date(application.reviewed_at).toLocaleDateString()}</div>
+                        ) : null}
+                        {application.reviewed_by ? (
+                          <div><span className="font-semibold text-slate-900">Reviewed By:</span> {application.reviewed_by}</div>
+                        ) : null}
+                        {application.score > 0 ? (
+                          <div><span className="font-semibold text-slate-900">Assessment Score:</span> <span className="font-bold text-nss-blue">{application.score}%</span></div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Official Decision Message */}
+                  {decisionMessage ? (
+                    <section id="decision-section" className="scroll-mt-28">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">School Decision Letter</h4>
+                      <div
+                        className={`rounded-2xl border p-5 text-sm leading-relaxed ${
+                          application.status === 'admitted'
+                            ? 'border-emerald-200 bg-emerald-50/60 text-emerald-950'
+                            : application.status === 'rejected'
+                              ? 'border-rose-200 bg-rose-50/60 text-rose-950'
+                              : 'border-blue-200 bg-blue-50/60 text-slate-900'
+                        }`}
+                      >
+                        <p className="font-bold text-base mb-1">
+                          {application.status === 'admitted'
+                            ? 'Official Offer of Admission'
+                            : application.status === 'rejected'
+                              ? 'Admissions Review Outcome'
+                              : 'Committee Communication'}
+                        </p>
+                        <p className="whitespace-pre-line">{decisionMessage}</p>
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {/* Next Step Action */}
+                  <div className="border-t border-slate-100 pt-6">
+                    <h4 className="text-sm font-bold text-slate-900 mb-2">Next Steps for Applicant</h4>
+                    <div className="text-sm text-slate-600">
+                      {application.status === 'pending' ? (
+                        <p>Your application is currently awaiting initial document verification. Check back within 3-5 school days.</p>
+                      ) : null}
+                      {application.status === 'review' ? (
+                        <p>The academic panel is currently processing interviews and score placements.</p>
+                      ) : null}
+                      {application.status === 'admitted' ? (
+                        <div className="space-y-3">
+                          <p>Congratulations! Proceed to create your official digital student credentials.</p>
+                          {application.applicant_signup_url ? (
+                            <Button asChild className="bg-nss-green hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md">
+                              <a href={application.applicant_signup_url}>
+                                Complete Digital Account Setup
+                                <ArrowRight className="ml-2 h-4 w-4" />
+                              </a>
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {application.status === 'waitlist' ? (
+                        <p>We are currently confirming admitted registrations and will contact your parent/guardian directly if a vacancy arises.</p>
+                      ) : null}
+                      {application.status === 'rejected' ? (
+                        <p>If you have any questions regarding this decision, you may contact the admissions committee.</p>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {/* Support Notice */}
+                  <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5 text-xs text-slate-600 space-y-1">
+                    <p className="font-bold text-slate-800">Admissions Office Support Desk</p>
+                    <p>Email: <a href="mailto:admissions@nyagataress.edu.rw" className="text-nss-blue font-medium underline">admissions@nyagataress.edu.rw</a> • Tel: +250 788 123 456</p>
+                    <p>Office Hours: Monday - Friday, 8:00 AM - 5:00 PM CAT</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </ScrollReveal>
           ) : null}
         </div>
       </main>

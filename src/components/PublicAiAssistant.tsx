@@ -1,8 +1,7 @@
-import { FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Bot, ChevronUp, GripHorizontal, MessageSquare, Minimize2, Send, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/AuthContext'
 import {
@@ -13,6 +12,7 @@ import {
   upsertPublicAiConversationSummary,
 } from '@/services/firestoreService'
 import { PublicAiAssistantSettings } from '@/types/database'
+import { StudyResponseContent } from '@/components/library/StudyResponseContent'
 
 type AssistantMessage = {
   id: string
@@ -138,7 +138,7 @@ export default function PublicAiAssistant() {
       id: 'assistant-welcome',
       speaker: 'assistant',
       message:
-        'I am GILBERT. I can help with admissions guidance, events, blog and news updates, governance information, and contact directions for Nyagatare Secondary School.',
+        'Welcome to Nyagatare Secondary School. I am GILBERT, your public website guide. I can help you find admissions guidance, events, news, governance information, contact directions, and school services — no sign-in needed.',
     },
   ])
   const [visitor, setVisitor] = useState(() => {
@@ -161,7 +161,6 @@ export default function PublicAiAssistant() {
       return { name: '', email: '' }
     }
   })
-  const [identityDraft, setIdentityDraft] = useState(() => ({ name: '', email: '' }))
   const [sessionId] = useState(() => createSessionId())
   const [startedAt] = useState(() => new Date().toISOString())
   const [publicContext, setPublicContext] = useState({
@@ -317,16 +316,10 @@ export default function PublicAiAssistant() {
     return () => window.clearTimeout(timeout)
   }, [openingAnimation])
 
-  const activeVisitor = useMemo(() => {
-    if (visitor.name.trim() && visitor.email.trim()) {
-      return {
-        name: visitor.name.trim(),
-        email: visitor.email.trim().toLowerCase(),
-      }
-    }
-
-    return null
-  }, [visitor])
+  const activeVisitor = useMemo(() => ({
+    name: visitor.name.trim() || 'Website visitor',
+    email: visitor.email.trim().toLowerCase(),
+  }), [visitor])
 
   const saveConversationSummary = async ({
     nextMessages,
@@ -341,7 +334,7 @@ export default function PublicAiAssistant() {
     lastAssistantMessage?: string
     status?: 'active' | 'closed'
   }) => {
-    if (!activeVisitor || !user) return
+    if (!user || !activeVisitor.email) return
 
     const userQuestions = nextMessages
       .filter((item) => item.speaker === 'user')
@@ -369,30 +362,10 @@ export default function PublicAiAssistant() {
     }
   }
 
-  const handleIdentitySubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const name = identityDraft.name.trim()
-    const email = identityDraft.email.trim().toLowerCase()
-
-    if (!name || !email) {
-      setErrorMessage('Please provide your name and email before chatting with GILBERT.')
-      return
-    }
-
-    setVisitor({ name, email })
-    setIdentityDraft({ name: '', email: '' })
-    setErrorMessage('')
-  }
-
   const handleSend = async () => {
     const message = draft.trim()
 
     if (!message || working) return
-
-    if (!activeVisitor) {
-      setErrorMessage('Please provide your name and email first.')
-      return
-    }
 
     const userMessage: AssistantMessage = {
       id: `user-${Date.now()}`,
@@ -493,10 +466,10 @@ export default function PublicAiAssistant() {
     setErrorMessage('')
   }
 
+  const hasSentMessage = messages.some((message) => message.speaker === 'user')
+
   const handleClose = async () => {
     setClosed(true)
-    if (!activeVisitor) return
-
     await saveConversationSummary({
       nextMessages: messages,
       nextSummary: summary || 'Conversation closed before a full summary was generated.',
@@ -571,11 +544,11 @@ export default function PublicAiAssistant() {
     <button
       type="button"
       onClick={openAssistant}
-      className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-950 text-white shadow-2xl shadow-slate-950/30 transition hover:bg-slate-900"
+      className="gilbert-launcher flex h-12 w-12 items-center justify-center rounded-full transition"
       aria-label="Open GILBERT assistant"
       title="Open GILBERT"
     >
-      <Bot className="h-5 w-5 text-cyan-300" />
+      <Bot className="h-5 w-5" />
     </button>
   )
 
@@ -608,7 +581,7 @@ export default function PublicAiAssistant() {
             type="button"
             onClick={openAssistant}
             className={[
-              'flex h-14 w-14 items-center justify-center bg-slate-950 text-white shadow-2xl shadow-slate-950/30 transition hover:bg-slate-900',
+              'gilbert-launcher flex h-14 w-14 items-center justify-center transition',
               dockedToLeft
                 ? '-ml-2 rounded-full rounded-l-[1.75rem] pl-2'
                 : '-mr-2 rounded-full rounded-r-[1.75rem] pr-2',
@@ -616,7 +589,7 @@ export default function PublicAiAssistant() {
             aria-label="Open GILBERT assistant"
             title="Open GILBERT"
           >
-            <Bot className="h-6 w-6 text-cyan-300" />
+            <Bot className="h-6 w-6" />
           </button>
           {unreadCount > 0 ? (
             <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white">
@@ -638,15 +611,15 @@ export default function PublicAiAssistant() {
       ].join(' ')}
       style={{ left: position.x, top: position.y }}
     >
-      <div className="flex h-[min(520px,calc(100vh-96px))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/25">
+      <div className="gilbert-panel flex h-[min(540px,calc(100vh-96px))] flex-col overflow-hidden rounded-3xl">
         <div
-          className="flex cursor-grab items-center justify-between gap-3 bg-slate-950 px-4 py-3 text-white"
+          className="gilbert-panel-header flex cursor-grab items-center justify-between gap-3 px-4 py-3"
           onPointerDown={startDrag}
         >
             <div className="min-w-0">
               <button
                 type="button"
-                className="flex items-center gap-2 text-left text-sm font-semibold text-white transition hover:text-cyan-200"
+                className="flex items-center gap-2 text-left text-sm font-semibold text-[var(--library-base)] transition hover:text-[var(--library-neon)]"
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() =>
                   setMessages((current) => {
@@ -669,16 +642,16 @@ export default function PublicAiAssistant() {
                 }
                 title="Ask about GILBERT"
               >
-                <Sparkles className="h-3.5 w-3.5 text-cyan-200" />
-                GILBERT
+                <Sparkles className="h-3.5 w-3.5 text-[var(--library-amber)]" />
+                GILBERT AS YOUR ASSISTANT AI
               </button>
-              <p className="truncate text-xs uppercase tracking-[0.24em] text-slate-400">NSS Website Assistant</p>
+              <p className="truncate text-xs uppercase tracking-[0.24em] text-[var(--library-muted)]">NSS Website Assistant</p>
             </div>
             <div className="flex items-center gap-1">
-              <GripHorizontal className="h-4 w-4 text-slate-400" />
+              <GripHorizontal className="h-4 w-4 text-[var(--library-muted)]" />
             <button
               type="button"
-              className="rounded-full p-1 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="rounded-full p-1 text-[var(--library-muted)] transition hover:bg-[var(--library-amber)]/25 hover:text-[var(--library-base)]"
               onPointerDown={(event) => event.stopPropagation()}
               onClick={() => setMinimized(true)}
               aria-label={minimized ? 'Expand assistant' : 'Minimize assistant'}
@@ -687,7 +660,7 @@ export default function PublicAiAssistant() {
             </button>
             <button
               type="button"
-              className="rounded-full p-1 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="rounded-full p-1 text-[var(--library-muted)] transition hover:bg-[var(--library-amber)]/25 hover:text-[var(--library-base)]"
               onPointerDown={(event) => event.stopPropagation()}
               onClick={() => void handleClose()}
               aria-label="Close assistant"
@@ -698,54 +671,8 @@ export default function PublicAiAssistant() {
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col">
-            {!activeVisitor ? (
-              <form className="flex h-full flex-col gap-3 px-4 py-4" onSubmit={handleIdentitySubmit}>
-                <div className="space-y-1">
-                  <LabelledField label="Your name" htmlFor="gilbert-visitor-name">
-                    <Input
-                      id="gilbert-visitor-name"
-                      name="gilbert_visitor_name"
-                      autoComplete="name"
-                      value={identityDraft.name}
-                      onChange={(event) => setIdentityDraft((current) => ({ ...current, name: event.target.value }))}
-                      placeholder="Enter your name"
-                    />
-                  </LabelledField>
-                </div>
-                <div className="space-y-1">
-                  <LabelledField label="Your email" htmlFor="gilbert-visitor-email">
-                    <Input
-                      id="gilbert-visitor-email"
-                      name="gilbert_visitor_email"
-                      type="email"
-                      autoComplete="email"
-                      value={identityDraft.email}
-                      onChange={(event) => setIdentityDraft((current) => ({ ...current, email: event.target.value }))}
-                      placeholder="Enter your email"
-                    />
-                  </LabelledField>
-                </div>
-                {errorMessage ? <p className="text-xs text-rose-600">{errorMessage}</p> : null}
-                <div className="mt-auto pt-2">
-                  <Button type="submit" className="w-full bg-cyan-500 text-slate-950 hover:bg-cyan-400">
-                  Continue with GILBERT
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 text-xs text-slate-500">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-700">{activeVisitor.name}</p>
-                    <p className="truncate">{activeVisitor.email}</p>
-                  </div>
-                  <Link to="/enroll" className="inline-flex items-center gap-1 text-cyan-700 hover:text-cyan-600">
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    Admissions
-                  </Link>
-                </div>
-
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+            <>
+                <div className="gilbert-messages min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
                   {messages.map((message) => (
                     <div
                       key={message.id}
@@ -754,37 +681,39 @@ export default function PublicAiAssistant() {
                       <div
                         className={
                           message.speaker === 'assistant'
-                            ? 'rounded-2xl rounded-tl-md bg-slate-100 px-3 py-2 text-sm text-slate-700'
-                            : 'rounded-2xl rounded-tr-md bg-cyan-500 px-3 py-2 text-sm text-slate-950'
+                            ? 'gilbert-message-assistant rounded-2xl rounded-tl-md px-3 py-2 text-sm'
+                            : 'gilbert-message-user rounded-2xl rounded-tr-md px-3 py-2 text-sm'
                         }
                       >
-                        {message.message}
+                        {message.speaker === 'assistant'
+                          ? <StudyResponseContent content={message.message} />
+                          : message.message}
                       </div>
                     </div>
                   ))}
                   <div ref={messagesEndRef} />
                 </div>
 
-                <div className="space-y-3 border-t border-slate-200 px-4 py-4">
-                  <div className="flex flex-wrap gap-2">
+                <div className="gilbert-composer space-y-2.5 px-4 py-3">
+                  {!hasSentMessage ? <div className="flex flex-wrap gap-2">
                     {QUICK_PROMPTS.map((prompt) => (
                       <button
                         key={prompt}
                         type="button"
                         onClick={() => handleQuickPrompt(prompt)}
-                        className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-cyan-200 hover:bg-cyan-50 hover:text-cyan-700"
+                        className="gilbert-quick-prompt rounded-full px-3 py-1.5 text-xs font-medium transition"
                       >
                         {prompt}
                       </button>
                     ))}
-                  </div>
+                  </div> : null}
                   <Textarea
                     id="gilbert-message"
                     name="gilbert_message"
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     placeholder="Ask GILBERT about admissions, events, news, or public school information..."
-                    className="min-h-[92px] resize-none"
+                    className="gilbert-input min-h-[60px] resize-none"
                   />
                   {errorMessage ? <p className="text-xs text-rose-600">{errorMessage}</p> : null}
                   <div className="flex items-center justify-between gap-3">
@@ -795,26 +724,16 @@ export default function PublicAiAssistant() {
                       type="button"
                       onClick={() => void handleSend()}
                       disabled={working || !draft.trim()}
-                      className="bg-cyan-500 text-slate-950 hover:bg-cyan-400"
+                      className="gilbert-send"
                     >
                       <Send className="h-4 w-4" />
                       {working ? 'Thinking...' : 'Send'}
                     </Button>
                   </div>
                 </div>
-              </>
-            )}
+            </>
         </div>
       </div>
     </div>
-  )
-}
-
-function LabelledField({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
-  return (
-    <>
-      <label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">{label}</label>
-      {children}
-    </>
   )
 }

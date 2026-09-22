@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { deleteAccessProfileRecord, updateAccessProfileRecord } from '@/services/firestoreService'
 import { rolePermissions } from '../lib/rbac'
 import { Role, SystemUser } from '../types'
+import { ShieldCheck, UserCog, Sparkles, CheckCircle2 } from 'lucide-react'
 
 const editableRoles: Role[] = [
   'Headmaster',
@@ -122,11 +123,14 @@ export function UserTable({
           : {}),
         updated_at: new Date().toISOString(),
       } as Partial<SystemUser> & { updated_at: string })
-      setMessage('User access profile updated.')
+      setMessage('User access profile updated successfully.')
       await onUsersChanged()
     } catch (error) {
       console.error('Failed to update access profile:', error)
-      setMessage('Could not update this user right now.')
+      const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : ''
+      setMessage(code === 'permission-denied'
+        ? 'Firestore denied this change. Deploy the current rules, then sign out and sign in again with the SuperAdmin account.'
+        : 'Could not update this user right now.')
     } finally {
       setSaving(false)
     }
@@ -155,47 +159,50 @@ export function UserTable({
       await onUsersChanged()
     } catch (error) {
       console.error('Failed to delete access profile:', error)
-      setMessage('Could not delete this user right now.')
+      const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : ''
+      setMessage(code === 'permission-denied'
+        ? 'Firestore denied deletion. Deploy the current rules, then sign out and sign in again with the SuperAdmin account.'
+        : 'Could not delete this user right now.')
     } finally {
       setDeleting(false)
     }
   }
 
   const profileHint = isSelectedSelf
-    ? 'Use My Profile for your own account changes.'
+    ? 'Use My Profile for your personal account changes.'
     : selectedUser?.isProtected
-      ? 'This protected ghost account can only be managed by itself through My Profile.'
+      ? 'This protected root account can only be managed through My Profile.'
       : canManageUsers
-        ? 'Leadership managers can update or remove non-protected user access here.'
-        : 'You can inspect user access here, but only leadership managers can edit or delete records.'
+        ? 'Authorized leadership managers can update or adjust non-protected user access.'
+        : 'Read-only directory view. Only school leadership administrators may modify role assignments.'
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-white">Users and access profiles</p>
-          <p className="text-sm text-slate-300">Search, inspect, and manage non-protected school accounts.</p>
+          <h3 className="text-base font-bold text-slate-900">System User Directory</h3>
+          <p className="text-xs text-slate-500">Search and audit all registered staff, learners, and role profiles.</p>
         </div>
-        <div className="w-full lg:max-w-sm">
+        <div className="w-full sm:max-w-sm">
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by name, email, role, department, or status"
-            className="border-slate-700 bg-slate-950 text-white placeholder:text-slate-400"
+            placeholder="Search by name, role, department..."
+            className="rounded-xl border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:ring-blue-600 text-xs"
           />
         </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.9fr)]">
-        <div className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-950/70">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.9fr)]">
+        <div className="overflow-hidden rounded-2xl md:rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="max-h-[38rem] overflow-auto">
             <Table>
-              <TableHeader className="sticky top-0 z-10 bg-slate-950/95 backdrop-blur">
-                <TableRow className="border-slate-800 hover:bg-transparent">
-                  <TableHead className="text-slate-400">Name</TableHead>
-                  <TableHead className="text-slate-400">Role</TableHead>
-                  <TableHead className="text-slate-400">Department</TableHead>
-                  <TableHead className="text-slate-400">Status</TableHead>
+              <TableHeader className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur border-b border-slate-200">
+                <TableRow className="border-slate-200 hover:bg-transparent">
+                  <TableHead className="text-xs font-bold uppercase tracking-wider text-slate-600">User Identity</TableHead>
+                  <TableHead className="text-xs font-bold uppercase tracking-wider text-slate-600">RBAC Role</TableHead>
+                  <TableHead className="text-xs font-bold uppercase tracking-wider text-slate-600">Department</TableHead>
+                  <TableHead className="text-xs font-bold uppercase tracking-wider text-slate-600">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -210,24 +217,42 @@ export function UserTable({
                   return (
                     <TableRow
                       key={user.id}
-                      className={`cursor-pointer border-slate-800 ${isActive ? 'bg-cyan-500/10' : 'hover:bg-slate-900/80'}`}
+                      className={`cursor-pointer border-slate-100 transition-colors ${
+                        isActive ? 'bg-blue-50/80 text-slate-900 font-medium' : 'hover:bg-slate-50/70'
+                      }`}
                       onClick={() => setSelectedUserId(user.id)}
                     >
                       <TableCell>
-                        <div className="space-y-1">
-                          <p className="font-medium text-white">{masked ? 'System Ghost' : user.fullName}</p>
-                          <p className="text-xs text-slate-400">
-                            {masked ? 'Protected system identity' : user.email}
+                        <div className="space-y-0.5">
+                          <p className="text-xs font-bold text-slate-900">{masked ? 'System Ghost' : user.fullName}</p>
+                          <p className="text-[11px] text-slate-500 font-mono">
+                            {masked ? 'Protected identity' : user.email}
                           </p>
                         </div>
                       </TableCell>
-                      <TableCell className="text-slate-200">{user.role}</TableCell>
-                      <TableCell className="text-slate-300">{user.department}</TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-2">
-                          <Badge className="bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/10">{user.status}</Badge>
+                        <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[11px]">
+                          {user.role}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-slate-600">{user.department}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge
+                            className={`text-[10px] ${
+                              user.status === 'active'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : user.status === 'invited'
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+                            }`}
+                          >
+                            {user.status}
+                          </Badge>
                           {user.isProtected ? (
-                            <Badge className="bg-amber-500/15 text-amber-200 hover:bg-amber-500/15">Protected</Badge>
+                            <Badge className="bg-purple-50 text-purple-700 border border-purple-200 text-[10px]">
+                              Protected
+                            </Badge>
                           ) : null}
                         </div>
                       </TableCell>
@@ -239,58 +264,63 @@ export function UserTable({
           </div>
         </div>
 
-        <div className="self-start rounded-3xl border border-slate-800 bg-slate-950/80 p-5 xl:sticky xl:top-6 xl:max-h-[38rem] xl:overflow-auto">
+        {/* Selected User Detail Card */}
+        <div className="self-start rounded-2xl md:rounded-3xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-20 xl:max-h-[38rem] xl:overflow-auto">
           {selectedUser && formState ? (
             <div className="space-y-5">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
-                  <p className="text-sm uppercase tracking-[0.22em] text-cyan-200">User Detail</p>
-                  <h3 className="mt-2 text-xl font-semibold text-white">{selectedUser.fullName}</h3>
-                  <p className="mt-1 text-sm text-slate-300">{selectedUser.email}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-blue-700">Account Dossier</p>
+                  <h3 className="mt-1 text-lg font-bold text-slate-900">{selectedUser.fullName}</h3>
+                  <p className="text-xs text-slate-500 font-mono">{selectedUser.email}</p>
                 </div>
-                <Badge className="bg-white/10 text-white hover:bg-white/10">{selectedUser.role}</Badge>
+                <Badge className="bg-nss-navy text-white text-xs">{selectedUser.role}</Badge>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3">
-                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Permissions</p>
-                  <p className="mt-2 text-lg font-semibold text-white">{selectedUser.permissions.length}</p>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Permissions</p>
+                  <p className="mt-1 text-base font-bold text-slate-900">{selectedUser.permissions.length} active</p>
                 </div>
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3">
-                  <p className="text-xs uppercase tracking-[0.18em] text-slate-400">Department</p>
-                  <p className="mt-2 text-lg font-semibold text-white">{selectedUser.department}</p>
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Department</p>
+                  <p className="mt-1 text-base font-bold text-slate-900 truncate">{selectedUser.department}</p>
                 </div>
               </div>
 
-              <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-                <div className="space-y-2">
-                  <Label className="text-slate-200" htmlFor="user-full-name">
-                    Full name
+              <div className="space-y-3.5 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700" htmlFor="user-full-name">
+                    Full Name
                   </Label>
                   <Input
                     id="user-full-name"
                     value={formState.fullName}
                     disabled={!canEditSelected}
-                    onChange={(event) => setFormState((current) => (current ? { ...current, fullName: event.target.value } : current))}
-                    className="border-slate-700 bg-slate-950 text-white placeholder:text-slate-400"
+                    onChange={(event) =>
+                      setFormState((current) => (current ? { ...current, fullName: event.target.value } : current))
+                    }
+                    className="rounded-xl border-slate-300 bg-white text-xs text-slate-900"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="text-slate-200" htmlFor="user-department">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700" htmlFor="user-department">
                     Department
                   </Label>
                   <Input
                     id="user-department"
                     value={formState.department}
                     disabled={!canEditSelected}
-                    onChange={(event) => setFormState((current) => (current ? { ...current, department: event.target.value } : current))}
-                    className="border-slate-700 bg-slate-950 text-white placeholder:text-slate-400"
+                    onChange={(event) =>
+                      setFormState((current) => (current ? { ...current, department: event.target.value } : current))
+                    }
+                    className="rounded-xl border-slate-300 bg-white text-xs text-slate-900"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="text-slate-200">Status</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">Account Status</Label>
                   <Select
                     value={formState.status}
                     disabled={!canEditSelected}
@@ -298,10 +328,10 @@ export function UserTable({
                       setFormState((current) => (current ? { ...current, status: value } : current))
                     }
                   >
-                    <SelectTrigger className="border-slate-700 bg-slate-950 text-white">
+                    <SelectTrigger className="rounded-xl border-slate-300 bg-white text-xs text-slate-900">
                       <SelectValue placeholder="Select status" />
                     </SelectTrigger>
-                    <SelectContent className="border-slate-800 bg-slate-950 text-slate-100">
+                    <SelectContent className="border-slate-200 bg-white text-slate-900 shadow-lg">
                       <SelectItem value="active">Active</SelectItem>
                       <SelectItem value="invited">Invited</SelectItem>
                       <SelectItem value="suspended">Suspended</SelectItem>
@@ -309,8 +339,8 @@ export function UserTable({
                   </Select>
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="text-slate-200">Role</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">RBAC Role</Label>
                   <Select
                     value={formState.role}
                     disabled={!canChangeRole}
@@ -318,10 +348,10 @@ export function UserTable({
                       setFormState((current) => (current ? { ...current, role: value } : current))
                     }
                   >
-                    <SelectTrigger className="border-slate-700 bg-slate-950 text-white">
+                    <SelectTrigger className="rounded-xl border-slate-300 bg-white text-xs text-slate-900">
                       <SelectValue placeholder="Select role" />
                     </SelectTrigger>
-                    <SelectContent className="border-slate-800 bg-slate-950 text-slate-100">
+                    <SelectContent className="border-slate-200 bg-white text-slate-900 shadow-lg">
                       {editableRoles.map((role) => (
                         <SelectItem key={role} value={role}>
                           {role}
@@ -329,51 +359,53 @@ export function UserTable({
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-slate-400">
-                    Role changes are reserved for the single superadmin account.
+                  <p className="text-[11px] text-slate-500">
+                    Role elevations require SuperAdmin authorization.
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-4 text-sm text-cyan-100">
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-blue-800">
                 <p>{profileHint}</p>
-                <p className="mt-2 text-cyan-50/90">
-                  Sign-in email is not editable here. Use the protected profile flow and Firebase Auth admin controls when that needs to change.
-                </p>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2.5 pt-1">
                 <Button
                   onClick={handleSave}
                   disabled={!canEditSelected || saving}
-                  className="bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+                  className="rounded-xl bg-nss-navy hover:bg-nss-blue text-white font-semibold text-xs shadow-xs"
                 >
-                  {saving ? 'Saving...' : 'Save changes'}
+                  {saving ? 'Saving...' : 'Save Changes'}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={handleDelete}
                   disabled={!canDeleteSelected || deleting}
-                  className="border-rose-500/40 bg-rose-500/10 text-rose-100 hover:bg-rose-500/20 hover:text-white disabled:cursor-not-allowed disabled:border-slate-700 disabled:bg-slate-900 disabled:text-slate-500"
+                  className="rounded-xl border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs"
                 >
-                  {deleting ? 'Deleting...' : 'Delete access'}
+                  {deleting ? 'Deleting...' : 'Delete Access'}
                 </Button>
                 {isSelectedSelf ? (
                   <Button
                     asChild
                     variant="outline"
-                    className="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800 hover:text-white"
+                    className="rounded-xl border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs"
                   >
-                    <Link to="/system/profile">Open My Profile</Link>
+                    <Link to="/system/profile">My Profile</Link>
                   </Button>
                 ) : null}
               </div>
 
-              {message ? <p className="text-sm text-cyan-200">{message}</p> : null}
+              {message ? (
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  {message}
+                </p>
+              ) : null}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-slate-700 p-6 text-sm text-slate-300">
-              Select a user to inspect access details and management options.
+            <div className="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+              Select a user from the directory table to inspect or update their privileges.
             </div>
           )}
         </div>
