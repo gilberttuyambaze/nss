@@ -174,7 +174,7 @@ export default function Blog() {
           '@context': 'https://schema.org',
           '@type': 'Blog',
           name: 'Nyagatare Secondary School Newsroom',
-          url: 'https://www.nyagataress.edu.rw/blog',
+          url: 'https://nyagatare-secondary-school.vercel.app/blog',
           publisher: {
             '@type': 'School',
             name: 'Nyagatare Secondary School',

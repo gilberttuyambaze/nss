@@ -41,12 +41,12 @@ export default function AdmissionsPage() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'Admissions at Nyagatare Secondary School',
-          url: 'https://www.nyagataress.edu.rw/admissions',
+          url: 'https://nyagatare-secondary-school.vercel.app/admissions',
           description: 'Admissions information and application process for Nyagatare Secondary School in Nyagatare District, Rwanda.',
           publisher: {
             '@type': 'School',
             name: 'Nyagatare Secondary School',
-            url: 'https://www.nyagataress.edu.rw/',
+            url: 'https://nyagatare-secondary-school.vercel.app/',
           },
         }}
       />

@@ -100,7 +100,7 @@ const BoardMembers: React.FC = () => {
           '@context': 'https://schema.org',
           '@type': 'AboutPage',
           name: 'Nyagatare Secondary School Governance and Board Members',
-          url: 'https://www.nyagataress.edu.rw/board-members',
+          url: 'https://nyagatare-secondary-school.vercel.app/board-members',
           about: {
             '@type': 'School',
             name: 'Nyagatare Secondary School',

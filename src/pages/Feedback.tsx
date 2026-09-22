@@ -271,11 +271,11 @@ export default function FeedbackPage() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'Nyagatare Secondary School Feedback',
-          url: 'https://www.nyagataress.edu.rw/feedback',
+          url: 'https://nyagatare-secondary-school.vercel.app/feedback',
           isPartOf: {
             '@type': 'WebSite',
             name: 'Nyagatare Secondary School',
-            url: 'https://www.nyagataress.edu.rw/',
+            url: 'https://nyagatare-secondary-school.vercel.app/',
           },
         }}
       />

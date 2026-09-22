@@ -284,7 +284,7 @@ export default function Enrollment() {
                     </div>
                   ) : (
                     <p className="text-sm text-slate-600">
-                      No applicant email was provided for automatic account setup. Please contact the admissions desk at <span className="font-medium text-slate-900">admissions@nyagataress.edu.rw</span>.
+                      No applicant email was provided for automatic account setup. Please contact the admissions desk at <span className="font-medium text-slate-900">nshekschool@yahoo.com</span>.
                     </p>
                   )}
                 </CardContent>
@@ -314,7 +314,7 @@ export default function Enrollment() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'Nyagatare Secondary School Admissions',
-          url: 'https://www.nyagataress.edu.rw/enroll',
+          url: 'https://nyagatare-secondary-school.vercel.app/enroll',
           about: {
             '@type': 'School',
             name: 'Nyagatare Secondary School',
@@ -841,7 +841,7 @@ export default function Enrollment() {
           </ScrollReveal>
 
           <div className="mt-8 text-center text-sm text-slate-500">
-            Need assistance with your application? Contact our Admissions Office at <a href="mailto:admissions@nyagataress.edu.rw" className="font-medium text-nss-navy underline">admissions@nyagataress.edu.rw</a> or call <span className="font-medium text-slate-700">+250 788 123 456</span>.
+            Need assistance with your application? Contact our Admissions Office at <a href="mailto:nshekschool@yahoo.com" className="font-medium text-nss-navy underline">nshekschool@yahoo.com</a> or call <span className="font-medium text-slate-700">+250 788 123 456</span>.
           </div>
         </div>
       </main>

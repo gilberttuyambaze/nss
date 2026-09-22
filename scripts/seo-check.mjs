@@ -43,7 +43,7 @@ const publicUrls = sitemapUrls.filter((url) => !privateRoutes.some((route) => ur
 const missingPublicRoutes = requiredPublicRoutes.filter((route) => !sitemapUrls.some((url) => url.endsWith(route)));
 const privateUrlsFound = sitemapUrls.filter((url) => privateRoutes.some((route) => url.includes(route)));
 
-if (!robots.includes('Sitemap: https://www.nyagataress.edu.rw/sitemap.xml')) {
+if (!robots.includes('Sitemap: https://nyagatare-secondary-school.vercel.app/sitemap.xml')) {
   console.error('robots.txt missing sitemap reference');
   process.exit(1);
 }

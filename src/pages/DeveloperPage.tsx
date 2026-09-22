@@ -345,11 +345,11 @@ export default function DeveloperPage() {
           '@context': 'https://schema.org',
           '@type': 'ProfilePage',
           name: 'Developer Profile | Nyagatare Secondary School',
-          url: 'https://www.nyagataress.edu.rw/about-the-developer',
+          url: 'https://nyagatare-secondary-school.vercel.app/about-the-developer',
           isPartOf: {
             '@type': 'WebSite',
             name: 'Nyagatare Secondary School',
-            url: 'https://www.nyagataress.edu.rw/',
+            url: 'https://nyagatare-secondary-school.vercel.app/',
           },
         }}
       />

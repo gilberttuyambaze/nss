@@ -319,7 +319,7 @@ const StudentPortal: React.FC = () => {
                   {/* Support Notice */}
                   <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5 text-xs text-slate-600 space-y-1">
                     <p className="font-bold text-slate-800">Admissions Office Support Desk</p>
-                    <p>Email: <a href="mailto:admissions@nyagataress.edu.rw" className="text-nss-blue font-medium underline">admissions@nyagataress.edu.rw</a> • Tel: +250 788 123 456</p>
+                    <p>Email: <a href="mailto:nshekschool@yahoo.com" className="text-nss-blue font-medium underline">nshekschool@yahoo.com</a> • Tel: +250 788 123 456</p>
                     <p>Office Hours: Monday - Friday, 8:00 AM - 5:00 PM CAT</p>
                   </div>
                 </CardContent>

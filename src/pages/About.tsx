@@ -46,7 +46,7 @@ export default function AboutPage() {
           '@context': 'https://schema.org',
           '@type': 'School',
           name: 'Nyagatare Secondary School',
-          url: 'https://www.nyagataress.edu.rw/about',
+          url: 'https://nyagatare-secondary-school.vercel.app/about',
           address: {
             '@type': 'PostalAddress',
             addressLocality: 'Nyagatare District',
@@ -56,7 +56,7 @@ export default function AboutPage() {
           description: 'Nyagatare Secondary School is a secondary school in Nyagatare District, Rwanda, focused on academic excellence, STEM learning, discipline, and leadership.',
           telephone: '+250785972954',
           email: 'nshekschool@yahoo.com',
-          sameAs: ['https://www.nyagataress.edu.rw/'],
+          sameAs: ['https://nyagatare-secondary-school.vercel.app/'],
         }}
       />
 

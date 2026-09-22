@@ -126,7 +126,7 @@ VITE_FIREBASE_APP_ID=your_app_id
 VITE_ADMIN_EMAILS=admin1@example.com,admin2@example.com
 
 # For contact forms
-VITE_CONTACT_EMAIL=admissions@nyagataress.edu.rw
+VITE_CONTACT_EMAIL=nshekschool@yahoo.com
 
 # For donations (if implementing Stripe)
 VITE_STRIPE_PUBLIC_KEY=pk_test_...

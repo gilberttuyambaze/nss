@@ -14,4 +14,4 @@ Disallow: /feedback
 Allow: /about
 Allow: /admissions
 
-Sitemap: https://www.nyagataress.edu.rw/sitemap.xml
+Sitemap: https://nyagatare-secondary-school.vercel.app/sitemap.xml

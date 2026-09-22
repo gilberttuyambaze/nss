@@ -132,7 +132,7 @@ const Events = () => {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
           name: 'Nyagatare Secondary School Events',
-          url: 'https://www.nyagataress.edu.rw/events',
+          url: 'https://nyagatare-secondary-school.vercel.app/events',
           about: {
             '@type': 'School',
             name: 'Nyagatare Secondary School',

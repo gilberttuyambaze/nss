@@ -44,8 +44,8 @@ export default function Index() {
           '@type': 'EducationalOrganization',
           name: 'Nyagatare Secondary School',
           alternateName: 'NSS Rwanda',
-          url: 'https://www.nyagataress.edu.rw/',
-          logo: 'https://www.nyagataress.edu.rw/images/nss-logo.jpg',
+          url: 'https://nyagatare-secondary-school.vercel.app/',
+          logo: 'https://nyagatare-secondary-school.vercel.app/images/nss-logo.jpg',
           description:
             'Nyagatare Secondary School provides high-caliber secondary education, science and mathematics combinations, modern laboratory experiments, student character formation, and digital student portal access.',
           address: {

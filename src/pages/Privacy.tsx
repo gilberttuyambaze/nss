@@ -24,7 +24,7 @@ export default function Privacy() {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
           name: 'Nyagatare Secondary School Privacy & Analytics',
-          url: 'https://www.nyagataress.edu.rw/privacy',
+          url: 'https://nyagatare-secondary-school.vercel.app/privacy',
           isPartOf: {
             '@type': 'WebSite',
             name: 'Nyagatare Secondary School',
@@ -33,8 +33,8 @@ export default function Privacy() {
           breadcrumb: {
             '@type': 'BreadcrumbList',
             itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.nyagataress.edu.rw/' },
-              { '@type': 'ListItem', position: 2, name: 'Privacy & Analytics', item: 'https://www.nyagataress.edu.rw/privacy' },
+              { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://nyagatare-secondary-school.vercel.app/' },
+              { '@type': 'ListItem', position: 2, name: 'Privacy & Analytics', item: 'https://nyagatare-secondary-school.vercel.app/privacy' },
             ],
           },
         }}

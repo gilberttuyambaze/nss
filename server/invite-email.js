@@ -46,7 +46,7 @@ export async function handleInviteEmailRequest(request) {
   try {
     const brevoApiKey = process.env.BREVO_API_KEY || process.env.VITE_BREVO_API_KEY
     const schoolName = process.env.BREVO_SCHOOL_NAME || 'Nyagatare Secondary School'
-    const fromEmail = process.env.BREVO_FROM_EMAIL || 'admissions@nyagataress.edu.rw'
+    const fromEmail = process.env.BREVO_FROM_EMAIL || 'nshekschool@yahoo.com'
     const fromName = process.env.BREVO_FROM_NAME || `${schoolName} Portal`
 
     const body = await request.json()

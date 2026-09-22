@@ -11,7 +11,7 @@ type SeoProps = {
 }
 
 const siteName = 'Nyagatare Secondary School'
-const fallbackOrigin = 'https://www.nyagataress.edu.rw'
+const fallbackOrigin = 'https://nyagatare-secondary-school.vercel.app'
 
 const normalizePath = (value: string) => {
   if (!value) return '/'
