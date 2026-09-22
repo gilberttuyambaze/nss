@@ -213,7 +213,7 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="t-achievement" className="text-xs font-semibold text-slate-700">
-                  Achievement / Program <span className="text-slate-400 font-normal">(optional)</span>
+                  Achievement / Promo<span className="text-slate-400 font-normal">(optional)</span>
                 </Label>
                 <Input
                   id="t-achievement"

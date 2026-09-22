@@ -131,9 +131,16 @@ export function Testimonials() {
   useEffect(() => {
     let mounted = true
     getPublishedTestimonials(6)
-      .then((data) => { if (mounted) setTestimonials(data) })
-      .catch(() => { /* Firestore unavailable — show empty state */ })
-      .finally(() => { if (mounted) setLoading(false) })
+      .then((data) => {
+        if (mounted) setTestimonials(data)
+      })
+      .catch((error) => {
+        console.error('Failed to fetch homepage testimonials:', error)
+        if (mounted) setTestimonials([])
+      })
+      .finally(() => {
+        if (mounted) setLoading(false)
+      })
     return () => { mounted = false }
   }, [])
 

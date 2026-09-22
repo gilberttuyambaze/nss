@@ -94,7 +94,10 @@ export default function TestimonialsPage() {
   useEffect(() => {
     getPublishedTestimonials(50)
       .then(setTestimonials)
-      .catch(() => setTestimonials([]))
+      .catch((error) => {
+        console.error('Failed to fetch testimonials page data:', error)
+        setTestimonials([])
+      })
       .finally(() => setLoading(false))
   }, [])
 

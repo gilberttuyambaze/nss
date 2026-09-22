@@ -1,7 +1,14 @@
 import https from 'https';
 import http from 'http';
-import { URL } from 'url';
-import rebBooksData from '../src/data/rebBooks.json' assert { type: 'json' };
+import { readFileSync } from 'fs';
+import path from 'path';
+import { fileURLToPath, URL } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rebBooksData = JSON.parse(
+  readFileSync(path.resolve(__dirname, '../src/data/rebBooks.json'), 'utf8')
+);
 
 function fetchWithInsecureParser(targetUrl, maxRedirects = 5) {
   return new Promise((resolve, reject) => {
@@ -86,11 +93,29 @@ export async function handleDocumentVaultStream(req, res) {
     if (!targetFileUrl || !targetFileUrl.startsWith('http')) {
       res.statusCode = 404;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ error: 'Document not found or offline in NSS curriculum archive' }));
+      res.end(JSON.stringify({
+        error: 'Document not available',
+        message: 'This NSS curriculum document could not be resolved from the archive.',
+        docId: docId || null,
+      }));
       return;
     }
 
-    const upstreamStream = await fetchWithInsecureParser(targetFileUrl);
+    let upstreamStream;
+    try {
+      upstreamStream = await fetchWithInsecureParser(targetFileUrl);
+    } catch (error) {
+      console.error('Document vault upstream fetch failed:', error);
+      res.statusCode = 502;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({
+        error: 'Upstream PDF unavailable',
+        message: 'The source PDF is currently unavailable or blocked by the remote host. Please try again later.',
+        docId: docId || null,
+        url: targetFileUrl,
+      }));
+      return;
+    }
 
     const dispositionType = isDownload ? 'attachment' : 'inline';
     const cleanFilename = `${documentTitle}.pdf`;
@@ -148,13 +173,32 @@ export async function handleDocumentVaultRequest(request) {
     }
 
     if (!targetFileUrl || !targetFileUrl.startsWith('http')) {
-      return new Response(JSON.stringify({ error: 'Document not found' }), {
+      return new Response(JSON.stringify({
+        error: 'Document not available',
+        message: 'This NSS curriculum document could not be resolved from the archive.',
+        docId: docId || null,
+      }), {
         status: 404,
         headers: { 'Content-Type': 'application/json' },
       });
     }
 
-    const upstreamStream = await fetchWithInsecureParser(targetFileUrl);
+    let upstreamStream;
+    try {
+      upstreamStream = await fetchWithInsecureParser(targetFileUrl);
+    } catch (error) {
+      console.error('Document vault upstream fetch failed:', error);
+      return new Response(JSON.stringify({
+        error: 'Upstream PDF unavailable',
+        message: 'The source PDF is currently unavailable or blocked by the remote host. Please try again later.',
+        docId: docId || null,
+        url: targetFileUrl,
+      }), {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     const chunks = [];
     for await (const chunk of upstreamStream) {
       chunks.push(chunk);
@@ -173,7 +217,11 @@ export async function handleDocumentVaultRequest(request) {
     });
   } catch (error) {
     console.error('Document vault request error:', error);
-    return new Response(JSON.stringify({ error: 'Failed to stream document from NSS curriculum archive' }), {
+    return new Response(JSON.stringify({
+      error: 'Document streaming failed',
+      message: 'The PDF could not be streamed from the NSS curriculum archive. Please try again later.',
+      detail: error instanceof Error ? error.message : 'Unknown error',
+    }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });

@@ -228,15 +228,19 @@ export async function getPublishedTestimonials(maxCount = MAX_PUBLIC_FETCH): Pro
       query(
         testimonialsCol,
         where('status', '==', 'approved'),
-        where('permissionToPublish', '==', true),
-        orderBy('approved_at', 'desc'),
-        limit(maxCount)
+        where('permissionToPublish', '==', true)
       )
     )
-    return snap.docs.map((d) => {
-      const data = { id: d.id, ...d.data() } as Testimonial
-      return toPublic(data)
-    })
+
+    return snap.docs
+      .map((d) => toPublic({ id: d.id, ...d.data() } as Testimonial))
+      .filter((item) => item.status === 'approved' && item.permissionToPublish)
+      .sort((a, b) => {
+        const aTime = new Date(a.approved_at ?? a.created_at ?? 0).getTime()
+        const bTime = new Date(b.approved_at ?? b.created_at ?? 0).getTime()
+        return bTime - aTime
+      })
+      .slice(0, maxCount)
   } catch (err) {
     console.error('Failed to load testimonials:', err)
     return []
