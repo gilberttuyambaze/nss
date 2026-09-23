@@ -18,9 +18,10 @@ import { Label } from '@/components/ui/label'
 import LibraryLayout from '@/components/library/LibraryLayout'
 import { useAuth } from '@/contexts/AuthContext'
 import { updateAccessProfileRecord } from '@/services/firestoreService'
+import { sendPasswordResetEmail } from '@/lib/communityEmail'
 
 export default function LibraryProfile() {
-  const { user, accessProfile, updateOwnAuthProfile, refreshAccessProfile, requestPasswordReset } = useAuth()
+  const { user, accessProfile, updateOwnAuthProfile, refreshAccessProfile } = useAuth()
   const [name, setName] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -28,6 +29,8 @@ export default function LibraryProfile() {
   const [showCurrentPass, setShowCurrentPass] = useState(false)
   const [showNewPass, setShowNewPass] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
 
   useEffect(() => {
@@ -75,17 +78,33 @@ export default function LibraryProfile() {
   }
 
   const resetPassword = async () => {
+    if (resetting || resetSent) return
+    const email = user?.email
+    if (!email) {
+      setMessage({ text: 'No email address is associated with this account.', type: 'error' })
+      return
+    }
+    setResetting(true)
+    setMessage(null)
     try {
-      await requestPasswordReset(user?.email || undefined)
+      // Server generates the real Firebase reset link (returnOobLink=true) and
+      // sends ONLY the Brevo-branded email. Firebase's own email is never sent.
+      await sendPasswordResetEmail(
+        email,
+        user?.displayName || accessProfile.displayName || 'Reader',
+      )
+      setResetSent(true)
       setMessage({
-        text: `Password reset link has been dispatched to ${user?.email || 'your email'}.`,
+        text: `✓ A password-reset link has been sent to ${email}. Check your inbox.`,
         type: 'success',
       })
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : 'Unable to request password reset link.',
+        text: error instanceof Error ? error.message : 'Unable to send the password-reset link.',
         type: 'error',
       })
+    } finally {
+      setResetting(false)
     }
   }
 
@@ -250,10 +269,32 @@ export default function LibraryProfile() {
                 <button
                   type="button"
                   onClick={resetPassword}
-                  className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#007d69] hover:text-[#005f51] hover:underline transition-colors"
+                  disabled={resetting || resetSent}
+                  className={[
+                    'mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all duration-200',
+                    resetSent
+                      ? 'bg-emerald-50 border border-emerald-300 text-emerald-700 cursor-default'
+                      : resetting
+                      ? 'bg-[#009d83]/10 border border-[#009d83]/30 text-[#009d83] cursor-wait'
+                      : 'bg-white border border-slate-300 text-slate-700 hover:border-[#009d83] hover:bg-[#009d83]/5 hover:text-[#009d83] shadow-sm hover:shadow',
+                  ].join(' ')}
                 >
-                  <Mail className="h-3.5 w-3.5" />
-                  <span>Send me a password-reset link</span>
+                  {resetSent ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Reset link sent — check your inbox</span>
+                    </>
+                  ) : resetting ? (
+                    <>
+                      <Mail className="h-3.5 w-3.5 animate-pulse" />
+                      <span>Sending reset link…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="h-3.5 w-3.5" />
+                      <span>Send me a password-reset link</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>

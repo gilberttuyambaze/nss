@@ -14,6 +14,7 @@ import {
 import { type TestimonialRole, submitTestimonial } from '@/services/testimonialService'
 import { trackTestimonialSubmit } from '@/lib/analytics'
 import { OptimisticButton } from '@/components/ui/optimistic-button'
+import { sendTestimonialThanksEmail } from '@/lib/communityEmail'
 
 interface Props {
   open: boolean
@@ -87,6 +88,8 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
         permissionToPublish: permission,
       })
       trackTestimonialSubmit()
+      // Fire thank-you email in background (silently — never blocks the UI)
+      void sendTestimonialThanksEmail(email.trim() || undefined, name.trim(), role || undefined)
       setFormState('success')
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Submission failed. Please try again.')

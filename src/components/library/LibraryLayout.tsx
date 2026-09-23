@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
   Compass,
@@ -22,6 +22,7 @@ import {
   Cpu,
   FileText,
   UserRound,
+  LogOut,
 } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -46,7 +47,8 @@ export const LibraryLayout: React.FC<LibraryLayoutProps> = ({
   onOpenAiAssistant,
 }) => {
   const location = useLocation();
-  const { user, accessProfile } = useAuth();
+  const navigate = useNavigate();
+  const { user, accessProfile, signOut } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [aiModalMode, setAiModalMode] = useState<AiStudyMode>('explain_concept');
@@ -55,6 +57,19 @@ export const LibraryLayout: React.FC<LibraryLayoutProps> = ({
   const [isRailExpanded, setIsRailExpanded] = useState(true);
   const [isTutorOpen, setIsTutorOpen] = useState(false);
   const [language, setLanguage] = useState<LibraryLanguage>('en');
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      navigate('/');
+    } catch {
+      setIsSigningOut(false);
+    }
+  };
+
 
   const studyGoals = getStudyGoals();
   const notesCount = getStudentNotes().length;
@@ -372,6 +387,17 @@ export const LibraryLayout: React.FC<LibraryLayoutProps> = ({
             <p className="text-[10px] text-slate-400 transition-colors group-hover:text-emerald-100">Edit profile & password <span className="inline-block transition-transform group-hover:translate-x-0.5">→</span></p>
           </div>
         </Link>
+        {/* Sign out of library */}
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={isSigningOut}
+          className="flex w-full items-center gap-2.5 rounded-xl border border-red-900/40 bg-red-950/30 px-3 py-2 text-[11px] font-semibold text-red-400 transition-all hover:border-red-600/60 hover:bg-red-900/30 hover:text-red-300 disabled:opacity-50"
+          title="Sign out of the library"
+        >
+          <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {isSigningOut ? 'Signing out…' : 'Sign out'}
+        </button>
         <div className="flex items-center justify-between text-xs">
           <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
             <Flame className="h-3.5 w-3.5 text-[#009d83] fill-[#009d83]" />
@@ -418,9 +444,9 @@ export const LibraryLayout: React.FC<LibraryLayoutProps> = ({
         <div><p className={`px-2 font-library-mono text-[10px] text-slate-500 ${isRailExpanded ? '' : 'sr-only'}`}>TOOLS</p><button onClick={() => setIsTutorOpen(true)} className="mt-1 flex min-h-11 w-full items-center gap-3 rounded-[var(--library-radius-control)] px-3 text-sm text-slate-300 hover:bg-white/5" title="Open tutor"><Sparkles className="h-[18px] w-[18px] text-[var(--library-mint)]" /><span className={isRailExpanded ? '' : 'sr-only'}>Tutor</span></button></div>
       </nav>
     </aside>
-    <div className="min-w-0 flex-1 pb-0"><header className="library-topbar px-4 py-3 sm:px-6"><div className="mx-auto flex max-w-[1500px] items-center justify-end gap-3"><div className="flex items-center gap-2"><select value={language} onChange={(event) => setLanguage(event.target.value as LibraryLanguage)} className="library-select border-0 px-2" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="rw">RW</option></select><button className="library-control" onClick={() => setIsTutorOpen(true)}><span className="library-orb" /> <span className="hidden sm:inline">TUTOR</span></button><Link to="/library/profile" className="library-icon-button" aria-label="Open profile"><UserRound className="h-4 w-4" /></Link></div></div></header>
+    <div className="min-w-0 flex-1 pb-0"><header className="library-topbar px-4 py-3 sm:px-6"><div className="mx-auto flex max-w-[1500px] items-center justify-end gap-3"><div className="flex items-center gap-2"><select value={language} onChange={(event) => setLanguage(event.target.value as LibraryLanguage)} className="library-select border-0 px-2" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="rw">RW</option></select><button className="library-control" onClick={() => setIsTutorOpen(true)}><span className="library-orb" /> <span className="hidden sm:inline">TUTOR</span></button><Link to="/library/profile" className="library-icon-button" aria-label="Open profile"><UserRound className="h-4 w-4" /></Link><button onClick={handleSignOut} disabled={isSigningOut} className="library-icon-button text-red-400 hover:text-red-300 hover:bg-red-950/40 disabled:opacity-40" aria-label="Sign out" title="Sign out"><LogOut className="h-4 w-4" /></button></div></div></header>
       <main className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8">{children}</main>
-      <nav className="library-glass-overlay mt-4 flex justify-around border-x-0 border-b-0 p-2 lg:hidden" aria-label="Mobile library navigation">{navItems.slice(0, 2).map((item) => <Link key={item.path} to={item.path} className="flex min-h-11 min-w-11 items-center justify-center text-slate-300" aria-label={item.label}><item.icon className="h-5 w-5" /></Link>)}<Link to="/library/my-reading" className="flex min-h-11 min-w-11 items-center justify-center text-slate-300" aria-label="My library"><Bookmark className="h-5 w-5" /></Link><button onClick={() => setIsTutorOpen(true)} className="flex min-h-11 min-w-11 items-center justify-center text-[var(--library-neon)]" aria-label="Open tutor"><Sparkles className="h-5 w-5" /></button></nav>
+      <nav className="library-glass-overlay mt-4 flex justify-around border-x-0 border-b-0 p-2 lg:hidden" aria-label="Mobile library navigation">{navItems.slice(0, 2).map((item) => <Link key={item.path} to={item.path} className="flex min-h-11 min-w-11 items-center justify-center text-slate-300" aria-label={item.label}><item.icon className="h-5 w-5" /></Link>)}<Link to="/library/my-reading" className="flex min-h-11 min-w-11 items-center justify-center text-slate-300" aria-label="My library"><Bookmark className="h-5 w-5" /></Link><button onClick={() => setIsTutorOpen(true)} className="flex min-h-11 min-w-11 items-center justify-center text-[var(--library-neon)]" aria-label="Open tutor"><Sparkles className="h-5 w-5" /></button><button onClick={handleSignOut} disabled={isSigningOut} className="flex min-h-11 min-w-11 items-center justify-center text-red-400 disabled:opacity-40" aria-label="Sign out"><LogOut className="h-5 w-5" /></button></nav>
     </div>
     </div>
     <TutorPanel open={isTutorOpen} onClose={() => setIsTutorOpen(false)} language={language} />

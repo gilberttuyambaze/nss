@@ -18,6 +18,11 @@ export default defineConfig(({ command, mode }) => {
   process.env.BREVO_FROM_EMAIL = env.BREVO_FROM_EMAIL || process.env.BREVO_FROM_EMAIL;
   process.env.BREVO_FROM_NAME = env.BREVO_FROM_NAME || process.env.BREVO_FROM_NAME;
   process.env.BREVO_SCHOOL_NAME = env.BREVO_SCHOOL_NAME || process.env.BREVO_SCHOOL_NAME;
+  process.env.PUBLIC_BASE_URL = env.PUBLIC_BASE_URL || process.env.PUBLIC_BASE_URL;
+  process.env.FIREBASE_API_KEY = env.FIREBASE_API_KEY || env.VITE_FIREBASE_API_KEY || process.env.FIREBASE_API_KEY;
+  process.env.FIREBASE_PROJECT_ID = env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID;
+  process.env.FIREBASE_SERVER_EMAIL = env.FIREBASE_SERVER_EMAIL || process.env.FIREBASE_SERVER_EMAIL;
+  process.env.FIREBASE_SERVER_PASSWORD = env.FIREBASE_SERVER_PASSWORD || env.SUPERADMIN_PASSWORD || process.env.FIREBASE_SERVER_PASSWORD;
 
   const devPlugins =
     command === "serve"
@@ -139,9 +144,94 @@ export default defineConfig(({ command, mode }) => {
                 const buffer = Buffer.from(await response.arrayBuffer());
                 res.end(buffer);
               });
+              server.middlewares.use("/api/community-email", async (req, res) => {
+                const { handleCommunityEmailRequest } = await import("./server/community-email.js");
+                const url = new URL(req.url || "/api/community-email", "http://localhost");
+                const request = new Request(url.toString(), {
+                  method: req.method,
+                  headers: req.headers as HeadersInit,
+                  body:
+                    req.method && req.method !== "GET" && req.method !== "HEAD"
+                      ? req
+                      : undefined,
+                  duplex: "half",
+                } as RequestInit);
+
+                const response = await handleCommunityEmailRequest(request);
+                res.statusCode = response.status;
+                response.headers.forEach((value, key) => res.setHeader(key, value));
+                const buffer = Buffer.from(await response.arrayBuffer());
+                res.end(buffer);
+              });
+              server.middlewares.use("/api/password-reset", async (req, res) => {
+                const { handlePasswordResetRequest } = await import("./server/password-reset.js");
+                const url = new URL(req.url || "/api/password-reset", "http://localhost");
+                const request = new Request(url.toString(), {
+                  method: req.method,
+                  headers: req.headers as HeadersInit,
+                  body:
+                    req.method && req.method !== "GET" && req.method !== "HEAD"
+                      ? req
+                      : undefined,
+                  duplex: "half",
+                } as RequestInit);
+
+                const response = await handlePasswordResetRequest(request);
+                res.statusCode = response.status;
+                response.headers.forEach((value, key) => res.setHeader(key, value));
+                const buffer = Buffer.from(await response.arrayBuffer());
+                res.end(buffer);
+              });
               server.middlewares.use("/api/nss-document-vault", async (req, res) => {
                 const { handleDocumentVaultStream } = await import("./server/document-vault.js");
                 await handleDocumentVaultStream(req, res);
+              });
+              server.middlewares.use("/api/donations-verify", async (req, res) => {
+                const { handleDonationVerifyRequest } = await import("./server/donations-verify.js");
+                const url = new URL(req.url || "/api/donations-verify", "http://localhost");
+                const request = new Request(url.toString(), {
+                  method: req.method,
+                  headers: req.headers as HeadersInit,
+                  body:
+                    req.method && req.method !== "GET" && req.method !== "HEAD"
+                      ? req
+                      : undefined,
+                  duplex: "half",
+                } as RequestInit);
+                const response = await handleDonationVerifyRequest(request);
+                res.statusCode = response.status;
+                response.headers.forEach((value, key) => res.setHeader(key, value));
+                res.end(Buffer.from(await response.arrayBuffer()));
+              });
+              server.middlewares.use("/api/donations-webhook", async (req, res) => {
+                const { handleDonationWebhookRequest } = await import("./server/donations-webhook.js");
+                const url = new URL(req.url || "/api/donations-webhook", "http://localhost");
+                const request = new Request(url.toString(), {
+                  method: req.method,
+                  headers: req.headers as HeadersInit,
+                  body:
+                    req.method && req.method !== "GET" && req.method !== "HEAD"
+                      ? req
+                      : undefined,
+                  duplex: "half",
+                } as RequestInit);
+                const response = await handleDonationWebhookRequest(request);
+                res.statusCode = response.status;
+                response.headers.forEach((value, key) => res.setHeader(key, value));
+                res.end(Buffer.from(await response.arrayBuffer()));
+              });
+              server.middlewares.use("/api/pdf-stream", async (req, res) => {
+                // pdf-stream is self-contained in /api — import directly
+                const { default: handler } = await import("./api/pdf-stream.js");
+                const url = new URL(req.url || "/api/pdf-stream", "http://localhost");
+                const request = new Request(url.toString(), {
+                  method: req.method,
+                  headers: req.headers as HeadersInit,
+                });
+                const response = await handler(request);
+                res.statusCode = response.status;
+                response.headers.forEach((value, key) => res.setHeader(key, value));
+                res.end(Buffer.from(await response.arrayBuffer()));
               });
 
             },

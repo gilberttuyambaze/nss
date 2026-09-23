@@ -25,6 +25,7 @@ import {
   type PublicFeedback,
 } from '@/services/feedbackService'
 import { trackFeedbackSubmit } from '@/lib/analytics'
+import { sendFeedbackThanksEmail } from '@/lib/communityEmail'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Config
@@ -136,6 +137,8 @@ function FeedbackForm() {
       }
       await submitFeedback(payload)
       trackFeedbackSubmit(category)
+      // Fire thank-you email in background — silently, never blocks the UI
+      void sendFeedbackThanksEmail(email.trim() || undefined, name.trim(), category || undefined)
       setFormState('success')
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Submission failed. Please try again.')

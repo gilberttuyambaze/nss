@@ -34,6 +34,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 // New public pages
 const TestimonialsPage = lazy(() => import('./pages/Testimonials'));
 const FeedbackPage = lazy(() => import('./pages/Feedback'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPassword'));
 const DeveloperPage = lazy(() => import('./pages/DeveloperPage'));
 const PrivacyPage = lazy(() => import('./pages/Privacy'));
 const AboutPage = lazy(() => import('./pages/About'));
@@ -137,6 +138,7 @@ const App = () => (
               {/* New public pages */}
               <Route path="/testimonials" element={<TestimonialsPage />} />
               <Route path="/feedback" element={<FeedbackPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/about-the-developer" element={<DeveloperPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               {/* Admin system */}

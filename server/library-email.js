@@ -196,26 +196,40 @@ export async function handleLibraryEmailRequest(request) {
       return jsonResponse({ error: 'Email delivery is not configured. Add BREVO_API_KEY to the server environment.' }, 503)
     }
 
+    // Detect SMTP password being used instead of REST API key
+    if (brevoApiKey.startsWith('xsmtpsib-')) {
+      return jsonResponse({
+        error: 'Invalid Brevo key type. BREVO_API_KEY must be a REST API key (starts with xkeysib-), not an SMTP password (xsmtpsib-). Generate a REST API key at app.brevo.com → SMTP & API → API Keys.',
+      }, 503)
+    }
+
     const fromEmail = process.env.BREVO_FROM_EMAIL || 'library@nyagataress.edu.rw'
     const fromName = process.env.BREVO_FROM_NAME || `${schoolName} Library`
 
-    const brevoResponse = await fetch('https://api.brevo.com/v3/smtp/email', {
+    // 8-second timeout — prevents Vercel 504 when Brevo hangs
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 8000)
+
+    let brevoResponse
+    try {
+      brevoResponse = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
+        signal: controller.signal,
         headers: {
           'api-key': brevoApiKey,
           'Content-Type': 'application/json',
           accept: 'application/json',
         },
         body: JSON.stringify({
-          sender: {
-            name: fromName,
-            email: fromEmail,
-          },
+          sender: { name: fromName, email: fromEmail },
           to: [{ email, name }],
           subject,
           htmlContent,
         }),
       })
+    } finally {
+      clearTimeout(timeout)
+    }
 
     if (brevoResponse.ok) {
       const data = await brevoResponse.json()
@@ -227,14 +241,25 @@ export async function handleLibraryEmailRequest(request) {
     }
 
     const errData = await brevoResponse.json().catch(() => null)
-    console.warn('Brevo API rejected library email:', errData)
-    return jsonResponse({ error: errData?.message || 'Brevo rejected the email. Check the API key and verified sender address.' }, 502)
+    const brevoCode = errData?.code || ''
+    const brevoMsg = errData?.message || ''
+    console.warn('Brevo API rejected library email:', brevoCode, brevoMsg)
+
+    if (brevoCode === 'unauthorized' || brevoMsg.toLowerCase().includes('not enabled')) {
+      return jsonResponse({ error: 'Brevo API key is disabled or invalid. Generate a new xkeysib- key at app.brevo.com → SMTP & API → API Keys.' }, 502)
+    }
+    if (brevoMsg.toLowerCase().includes('sender')) {
+      return jsonResponse({ error: `Sender address (${fromEmail}) is not verified in Brevo. Add it at app.brevo.com → Senders.` }, 502)
+    }
+    return jsonResponse({ error: brevoMsg || 'Brevo rejected the email. Check your API key and verified sender.' }, 502)
   } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      console.error('Library email: Brevo API timed out after 8 seconds')
+      return jsonResponse({ error: 'Email service timed out. This usually means the Brevo API key is invalid. Check BREVO_API_KEY in your environment.' }, 504)
+    }
     console.error('Library email handler error:', error)
     return jsonResponse(
-      {
-        error: error instanceof Error ? error.message : 'Internal email processing error',
-      },
+      { error: error instanceof Error ? error.message : 'Internal email processing error' },
       500
     )
   }
