@@ -4,8 +4,7 @@
  * Handles public feedback submissions and admin moderation via Firestore.
  *
  * SECURITY MODEL:
- * - Public users can ONLY create with status='pending', is_public=false.
- * - Public users can read ONLY items where is_public=true AND status='resolved'.
+ * - Public users can read items where is_public=true unless status='hidden'.
  * - Admins control is_public, status, and all moderation fields.
  * - Email is stored but NEVER returned in public queries.
  */
@@ -192,17 +191,20 @@ export async function submitFeedback(input: FeedbackSubmitInput): Promise<string
 }
 
 /**
- * Get all published feedback items that should be visible to the public.
- * We intentionally fetch the full collection and filter in memory to avoid
- * composite Firestore index failures and to ensure the page shows every item.
+ * Get all feedback items that should be visible to the public.
+ * The query must include the same constraints as the public Firestore rule;
+ * otherwise Firestore rejects the collection read before client-side filtering.
  */
 export async function getPublicFeedback(maxCount = MAX_PUBLIC_FETCH): Promise<PublicFeedback[]> {
   try {
-    const snap = await getDocs(query(feedbackCol, orderBy('created_at', 'desc')))
+    const snap = await getDocs(query(
+      feedbackCol,
+      where('is_public', '==', true),
+      where('status', '!=', 'hidden'),
+    ))
 
     return snap.docs
       .map((d) => toPublic({ id: d.id, ...d.data() } as Feedback))
-      .filter((item) => item.is_public === true && item.status !== 'hidden')
       .sort((a, b) => {
         const aTime = new Date(a.updated_at ?? a.created_at ?? 0).getTime()
         const bTime = new Date(b.updated_at ?? b.created_at ?? 0).getTime()
@@ -238,6 +240,7 @@ export async function updateFeedbackStatus(
   await updateDoc(doc(feedbackCol, id), {
     status,
     updated_at: now,
+    ...(status === 'hidden' ? { is_public: false } : {}),
     ...(status === 'reviewed' || status === 'resolved'
       ? { reviewed_at: now, ...(reviewedBy ? { reviewed_by: reviewedBy } : {}) }
       : {}),
@@ -246,6 +249,14 @@ export async function updateFeedbackStatus(
 
 export async function setFeedbackPublic(id: string, isPublic: boolean): Promise<void> {
   await updateDoc(doc(feedbackCol, id), { is_public: isPublic, updated_at: nowIso() })
+}
+
+export async function restoreFeedback(id: string): Promise<void> {
+  await updateDoc(doc(feedbackCol, id), {
+    status: 'resolved',
+    is_public: true,
+    updated_at: nowIso(),
+  })
 }
 
 export async function deleteFeedback(id: string): Promise<void> {

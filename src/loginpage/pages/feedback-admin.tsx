@@ -20,6 +20,7 @@ import {
   getAllFeedbackAdmin,
   updateFeedbackStatus,
   setFeedbackPublic,
+  restoreFeedback,
   deleteFeedback,
   type Feedback,
   type FeedbackStatus,
@@ -121,6 +122,7 @@ function FeedbackRow({
   comments,
   onStatusChange,
   onTogglePublic,
+  onRestore,
   onDelete,
 }: {
   item: Feedback
@@ -128,6 +130,7 @@ function FeedbackRow({
   comments: Comment[]
   onStatusChange: (id: string, status: FeedbackStatus) => void
   onTogglePublic: (id: string, isPublic: boolean) => void
+  onRestore: (id: string) => void
   onDelete: (id: string) => void
 }) {
   const [expanded, setExpanded] = useState(false)
@@ -181,12 +184,12 @@ function FeedbackRow({
 
           {/* Action bar */}
           <div className="flex flex-wrap gap-2 pt-1">
-            {item.status !== 'reviewed' && (
+            {item.status !== 'hidden' && item.status !== 'reviewed' && (
               <Button size="sm" variant="outline" onClick={() => onStatusChange(item.id, 'reviewed')} className="h-8 rounded-full text-xs gap-1.5 text-blue-700 border-blue-200 hover:bg-blue-50">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Mark Reviewed
               </Button>
             )}
-            {item.status !== 'resolved' && (
+            {item.status !== 'hidden' && item.status !== 'resolved' && (
               <Button size="sm" onClick={() => onStatusChange(item.id, 'resolved')} className="h-8 rounded-full text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Resolve
               </Button>
@@ -196,14 +199,20 @@ function FeedbackRow({
                 <EyeOff className="h-3.5 w-3.5" /> Hide
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onTogglePublic(item.id, !item.is_public)}
-              className={`h-8 rounded-full text-xs gap-1.5 ${item.is_public ? 'text-amber-700 border-amber-200 hover:bg-amber-50' : 'text-emerald-700 border-emerald-200 hover:bg-emerald-50'}`}
-            >
-              {item.is_public ? <><EyeOff className="h-3.5 w-3.5" /> Make Private</> : <><Eye className="h-3.5 w-3.5" /> Make Public</>}
-            </Button>
+            {item.status === 'hidden' ? (
+              <Button size="sm" onClick={() => onRestore(item.id)} className="h-8 rounded-full text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+                <Eye className="h-3.5 w-3.5" /> Unhide and Publish
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onTogglePublic(item.id, !item.is_public)}
+                className={`h-8 rounded-full text-xs gap-1.5 ${item.is_public ? 'text-amber-700 border-amber-200 hover:bg-amber-50' : 'text-emerald-700 border-emerald-200 hover:bg-emerald-50'}`}
+              >
+                {item.is_public ? <><EyeOff className="h-3.5 w-3.5" /> Make Private</> : <><Eye className="h-3.5 w-3.5" /> Make Public</>}
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={() => onDelete(item.id)} className="h-8 rounded-full text-xs gap-1.5 text-rose-700 border-rose-200 hover:bg-rose-50">
               <Trash2 className="h-3.5 w-3.5" /> Delete
             </Button>
@@ -251,9 +260,17 @@ export default function FeedbackAdminPage() {
   async function handleStatusChange(id: string, status: FeedbackStatus) {
     try {
       await updateFeedbackStatus(id, status, accessProfile.fullName || accessProfile.displayName)
-      setFeedback((prev) => prev.map((f) => f.id === id ? { ...f, status } : f))
+      setFeedback((prev) => prev.map((f) => f.id === id ? { ...f, status, ...(status === 'hidden' ? { is_public: false } : {}) } : f))
       toast.success(`Feedback marked as ${status}.`)
     } catch (err) { toast.error(err instanceof Error ? err.message : 'Action failed.') }
+  }
+
+  async function handleRestore(id: string) {
+    try {
+      await restoreFeedback(id)
+      setFeedback((prev) => prev.map((f) => f.id === id ? { ...f, status: 'resolved', is_public: true } : f))
+      toast.success('Feedback is public again.')
+    } catch { toast.error('Action failed.') }
   }
 
   async function handleTogglePublic(id: string, isPublic: boolean) {
@@ -277,9 +294,8 @@ export default function FeedbackAdminPage() {
     all: feedback.length,
     pending: feedback.filter((f) => f.status === 'pending').length,
     reviewed: feedback.filter((f) => f.status === 'reviewed').length,
-    resolved: feedback.filter((f) => f.status === 'resolved').length,
+    published: feedback.filter((f) => f.is_public && f.status !== 'hidden').length,
     hidden: feedback.filter((f) => f.status === 'hidden').length,
-    publicCount: feedback.filter((f) => f.is_public).length,
   }), [feedback])
 
   const filtered = useMemo(() => {
@@ -309,9 +325,9 @@ export default function FeedbackAdminPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           {[
             { label: 'Total', value: counts.all, color: 'text-slate-700' },
-            { label: 'Published', value: counts.resolved, color: 'text-emerald-700' },
+            { label: 'Published', value: counts.published, color: 'text-emerald-700' },
             { label: 'Hidden', value: counts.hidden, color: 'text-slate-700' },
-            { label: 'Public', value: counts.publicCount, color: 'text-blue-700' },
+            { label: 'Public', value: counts.published, color: 'text-blue-700' },
           ].map((s) => (
             <div key={s.label} className="rounded-2xl border border-slate-200 bg-white p-4 text-center">
               <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
@@ -361,6 +377,7 @@ export default function FeedbackAdminPage() {
                 comments={comments}
                 onStatusChange={handleStatusChange}
                 onTogglePublic={handleTogglePublic}
+                onRestore={handleRestore}
                 onDelete={handleDelete}
               />
             ))}

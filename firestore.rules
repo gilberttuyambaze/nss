@@ -513,9 +513,9 @@ service cloud.firestore {
     // Feedback
     // ─────────────────────────────────────────────────────────────────────────
     match /feedback/{id} {
-      // Public may read only resolved + explicitly made public items
+      // Public may read every explicitly public item except hidden items.
       allow read: if resource.data.is_public == true
-                  && resource.data.status == 'resolved';
+          && resource.data.status != 'hidden';
 
       // Public submissions are published immediately without approval.
       allow create: if request.resource.data.status == 'resolved'
