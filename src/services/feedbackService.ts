@@ -210,7 +210,7 @@ export async function getPublicFeedback(maxCount = MAX_PUBLIC_FETCH): Promise<Pu
     const snap = await getDocs(query(
       feedbackCol,
       where('is_public', '==', true),
-      where('status', '!=', 'hidden'),
+      where('status', 'in', ['pending', 'reviewed', 'resolved']),
     ))
 
     return snap.docs
