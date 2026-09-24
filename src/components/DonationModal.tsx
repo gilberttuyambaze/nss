@@ -30,6 +30,7 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [savedDonationAmount, setSavedDonationAmount] = useState('');
   const [checkoutUrl, setCheckoutUrl] = useState('');
+  const [mtnPaymentReference, setMtnPaymentReference] = useState('');
   const [receiptLink, setReceiptLink] = useState('');
 
   const resetForm = () => {
@@ -45,6 +46,7 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
     setSavedDonationAmount('');
     setReceiptLink('');
     setCheckoutUrl('');
+    setMtnPaymentReference('');
   };
 
   const predefinedAmounts = [25000, 50000, 100000, 250000]; // RWF amounts
@@ -52,7 +54,7 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
   const handleDonate = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!amount || parseFloat(amount) < 1000) {
+    if (!/^\d+$/.test(amount) || Number(amount) < 1000) {
       toast.error('Please enter a valid donation amount (minimum 1,000 RWF)');
       return;
     }
@@ -75,6 +77,11 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
       }
     }
 
+    if (paymentMethod === 'mtn_momo' && !/^07\d{8}$/.test(donorPhone.trim()) && !/^2507\d{8}$/.test(donorPhone.trim())) {
+      toast.error('Enter a valid Rwanda MTN number, for example 0780000000.');
+      return;
+    }
+
     setIsProcessing(true);
 
     try {
@@ -93,6 +100,8 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
               ? 'bank_transfer'
               : paymentMethod === 'cash'
                 ? 'cash'
+                : paymentMethod === 'mtn_momo'
+                  ? 'mtn_momo'
                 : paymentMethod
                   ? 'other'
                   : undefined,
@@ -133,6 +142,19 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
 
         setCheckoutUrl(link);
         window.location.href = link;
+      } else if (paymentMethod === 'mtn_momo') {
+        const normalizedPhone = donorPhone.trim().startsWith('250') ? donorPhone.trim() : `250${donorPhone.trim().slice(1)}`;
+        const response = await fetch('/api/mtn-momo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ donationId: saved.id, payerPhone: normalizedPhone }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result?.error || 'Could not start MTN MoMo payment');
+        setSavedDonationAmount(amount);
+        setMtnPaymentReference(result.paymentReference || '');
+        setIsSuccess(true);
+        toast.success('MTN MoMo request sent. Approve it on your phone; confirmation is still pending.');
       } else {
         setSavedDonationAmount(amount);
         setIsSuccess(true);
@@ -162,6 +184,11 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
             <p className="text-gray-600 mb-4">
               Your donation request of {parseFloat(savedDonationAmount || amount).toLocaleString()} RWF has been recorded.
             </p>
+            {mtnPaymentReference ? (
+              <p className="text-sm text-amber-700 mb-4">
+                MTN MoMo status: <strong>PENDING</strong>. Approve the request on your phone. Reference: {mtnPaymentReference}
+              </p>
+            ) : null}
             <p className="text-sm text-gray-500">
               Our finance team can now review and confirm it in the NSS system.
             </p>
@@ -216,6 +243,7 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               min="1000"
+              step="1"
               className="focus:ring-2 focus:ring-orange-500"
             />
             <p className="text-xs text-gray-500 mt-1">Minimum donation: 1,000 RWF</p>
@@ -304,6 +332,7 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="flutterwave">Mobile Money / Card (Flutterwave)</SelectItem>
+                  <SelectItem value="mtn_momo">MTN MoMo</SelectItem>
                   <SelectItem value="bank_transfer">Bank Transfer (enter reference)</SelectItem>
                   <SelectItem value="cash">Cash / Pledge</SelectItem>
                   <SelectItem value="other">Other</SelectItem>
@@ -311,6 +340,12 @@ export const DonationModal = ({ open, onOpenChange }: DonationModalProps) => {
               </Select>
             </div>
           </div>
+
+          {paymentMethod === 'mtn_momo' ? (
+            <p className="rounded-lg bg-yellow-50 p-3 text-xs text-yellow-800">
+              After submitting, approve the MTN MoMo request on your Rwanda MTN phone. Your donation remains pending until MTN confirms payment.
+            </p>
+          ) : null}
 
           <div>
             <Label htmlFor="paymentReference">Payment Reference</Label>

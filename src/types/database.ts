@@ -83,12 +83,16 @@ export interface Donation {
   currency: string
   donation_type: 'general' | 'scholarship' | 'equipment' | 'infrastructure' | 'other'
   payment_method?: string
-  payment_provider?: 'flutterwave' | 'bank_transfer' | 'cash' | 'other'
+  payment_provider?: 'flutterwave' | 'mtn_momo' | 'bank_transfer' | 'cash' | 'other'
   payment_link?: string
   payment_reference?: string
   receipt_url?: string
   receipt_path?: string
-  payment_status: 'pending' | 'completed' | 'failed' | 'refunded'
+  payment_status: 'pending' | 'completed' | 'failed' | 'expired' | 'cancelled' | 'refunded'
+  provider_reference?: string
+  provider_transaction_id?: string
+  failure_reason?: string
+  paid_at?: string
   message?: string
   is_anonymous: boolean
   created_at: string

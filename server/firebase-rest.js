@@ -51,6 +51,30 @@ function toFirestoreValue(value) {
   throw new Error(`Unsupported Firestore value type: ${typeof value}`)
 }
 
+function fromFirestoreValue(value) {
+  if (!value) return undefined
+  if ('stringValue' in value) return value.stringValue
+  if ('integerValue' in value) return Number(value.integerValue)
+  if ('doubleValue' in value) return value.doubleValue
+  if ('booleanValue' in value) return value.booleanValue
+  if ('timestampValue' in value) return value.timestampValue
+  if ('nullValue' in value) return null
+  return undefined
+}
+
+export async function getFirestoreDocument(collection, documentId) {
+  const idToken = await signInWithPassword()
+  const { projectId } = getFirebaseConfig()
+  const endpoint =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+    `/databases/(default)/documents/${encodeURIComponent(collection)}/${encodeURIComponent(documentId)}`
+  const response = await fetch(endpoint, { headers: { Authorization: `Bearer ${idToken}` } })
+  if (response.status === 404) return null
+  const data = await response.json()
+  if (!response.ok) throw new Error(data?.error?.message || 'Failed to read Firestore document')
+  return Object.fromEntries(Object.entries(data.fields || {}).map(([key, value]) => [key, fromFirestoreValue(value)]))
+}
+
 export async function patchFirestoreDocument(collection, documentId, updates) {
   const idToken = await signInWithPassword()
   const { projectId } = getFirebaseConfig()
@@ -80,5 +104,24 @@ export async function patchFirestoreDocument(collection, documentId, updates) {
     throw new Error(data?.error?.message || 'Failed to patch Firestore document')
   }
 
+  return data
+}
+
+export async function createFirestoreDocument(collection, document) {
+  const idToken = await signInWithPassword()
+  const { projectId } = getFirebaseConfig()
+  const endpoint =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}` +
+    `/databases/(default)/documents/${encodeURIComponent(collection)}`
+  const fields = Object.fromEntries(
+    Object.entries(document).map(([key, value]) => [key, toFirestoreValue(value)])
+  )
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields }),
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data?.error?.message || 'Failed to create Firestore document')
   return data
 }

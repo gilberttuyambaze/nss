@@ -200,6 +200,25 @@ export default function ControlCenterPage() {
     }
   }, [applications, donations, events, subscribers.length, users])
 
+  const donationMetrics = useMemo(() => {
+    const successful = donations.filter((donation) => donation.payment_status === 'completed')
+    const sum = (items: Donation[]) => items.reduce((total, donation) => total + donation.amount, 0)
+    const purposeTotals = successful.reduce<Record<string, { count: number; amount: number }>>((totals, donation) => {
+      const current = totals[donation.donation_type] || { count: 0, amount: 0 }
+      totals[donation.donation_type] = { count: current.count + 1, amount: current.amount + donation.amount }
+      return totals
+    }, {})
+    return {
+      total: sum(successful),
+      mtn: sum(successful.filter((donation) => donation.payment_provider === 'mtn_momo')),
+      pending: sum(donations.filter((donation) => donation.payment_status === 'pending')),
+      failed: sum(donations.filter((donation) => ['failed', 'expired', 'cancelled'].includes(donation.payment_status))),
+      count: successful.length,
+      average: successful.length ? Math.round(sum(successful) / successful.length) : 0,
+      purposeTotals,
+    }
+  }, [donations])
+
   const publicAiUserGroups = useMemo(() => {
     const visibleSummaries = publicAiSummaries.filter(
       (conversation) => !conversation.visitor_is_ghost && conversation.visitor_role !== 'SuperAdmin'
@@ -601,6 +620,34 @@ export default function ControlCenterPage() {
           })}
         </div>
       </Card>
+
+      {canManageDonations ? (
+        <Card title="Donation Performance" description="Confirmed revenue excludes pending, failed, expired, and cancelled payments.">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              ['Total Donations', donationMetrics.total],
+              ['MTN MoMo', donationMetrics.mtn],
+              ['Pending', donationMetrics.pending],
+              ['Failed / Expired', donationMetrics.failed],
+              ['Average Donation', donationMetrics.average],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <p className="text-xs text-slate-400">{label}</p>
+                <p className="mt-2 text-xl font-bold text-white">RWF {Number(value).toLocaleString()}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-slate-300">Successful donations: <strong className="text-white">{donationMetrics.count}</strong></p>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {Object.entries(donationMetrics.purposeTotals).map(([purpose, values]) => (
+              <div key={purpose} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-sm text-slate-300">
+                <p className="font-semibold text-white">{purpose}</p>
+                <p>{values.count} donation{values.count === 1 ? '' : 's'} · RWF {values.amount.toLocaleString()}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      ) : null}
 
       {savingMessage ? <p className="text-sm text-blue-300">{savingMessage}</p> : null}
 
@@ -1079,6 +1126,8 @@ export default function ControlCenterPage() {
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="completed">Completed</SelectItem>
                   <SelectItem value="failed">Failed</SelectItem>
+                  <SelectItem value="expired">Expired</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
                   <SelectItem value="refunded">Refunded</SelectItem>
                 </SelectContent>
               </Select>
@@ -1128,6 +1177,8 @@ export default function ControlCenterPage() {
                       <SelectItem value="pending">Pending</SelectItem>
                       <SelectItem value="completed">Completed</SelectItem>
                       <SelectItem value="failed">Failed</SelectItem>
+                      <SelectItem value="expired">Expired</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
                       <SelectItem value="refunded">Refunded</SelectItem>
                     </SelectContent>
                   </Select>
@@ -1147,6 +1198,8 @@ export default function ControlCenterPage() {
                               ? 'bank_transfer'
                               : value === 'cash'
                                 ? 'cash'
+                                : value === 'mtn_momo'
+                                  ? 'mtn_momo'
                                 : 'other',
                       }))
                     }
@@ -1154,6 +1207,7 @@ export default function ControlCenterPage() {
                     <SelectTrigger className={fieldClassName}><SelectValue placeholder="Select method" /></SelectTrigger>
                     <SelectContent className="border-slate-800 bg-slate-950 text-slate-100">
                       <SelectItem value="flutterwave">Mobile Money / Card (Flutterwave)</SelectItem>
+                      <SelectItem value="mtn_momo">MTN MoMo</SelectItem>
                       <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
                       <SelectItem value="cash">Cash / Pledge</SelectItem>
                       <SelectItem value="other">Other</SelectItem>
@@ -1186,7 +1240,7 @@ export default function ControlCenterPage() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {filteredDonations.slice(0, 12).map((donation) => (
+              {filteredDonations.map((donation) => (
                 <div key={donation.id} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="font-semibold text-white">{donation.donor_name}</p>
@@ -1197,6 +1251,8 @@ export default function ControlCenterPage() {
                   {donation.payment_method ? <p className="mt-1 text-xs text-slate-500">Method: {donation.payment_method.replace(/_/g, ' ')}</p> : null}
                   {donation.payment_provider ? <p className="mt-1 text-xs text-slate-500">Provider: {donation.payment_provider}</p> : null}
                   {donation.payment_reference ? <p className="mt-1 text-xs text-slate-500">Reference: {donation.payment_reference}</p> : null}
+                  {donation.provider_transaction_id ? <p className="mt-1 text-xs text-slate-500">Provider transaction: {donation.provider_transaction_id}</p> : null}
+                  {donation.paid_at ? <p className="mt-1 text-xs text-emerald-300">Paid: {new Date(donation.paid_at).toLocaleString()}</p> : null}
                   {donation.donor_email ? <p className="mt-1 text-xs text-slate-500">{donation.donor_email}</p> : null}
                   {donation.donor_phone ? <p className="mt-1 text-xs text-slate-500">{donation.donor_phone}</p> : null}
                   {donation.message ? <p className="mt-2 text-xs text-slate-400">{donation.message}</p> : null}
