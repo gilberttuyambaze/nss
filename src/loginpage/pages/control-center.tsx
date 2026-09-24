@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Bot, Calendar, DollarSign, Eye, EyeOff, FileText, Mail, Users, BookOpen, Database, CheckCircle2, RefreshCw } from 'lucide-react'
+import { Bot, Calendar, DollarSign, Eye, EyeOff, FileText, Mail, MessageSquare, Users, BookOpen, Database, CheckCircle2, RefreshCw } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   createDonation,
@@ -31,6 +31,8 @@ import {
   updateNewsletterSubscriber,
 } from '@/services/firestoreService'
 import { Application, Donation, Event, NewsletterSubscriber, PublicAiAssistantSettings, PublicAiConversationSummary } from '@/types/database'
+import type { Comment as CommunityComment, CommentStatus } from '@/services/commentService'
+import { getAllCommentsAdmin, updateCommentStatus, deleteComment } from '@/services/commentService'
 import { Card } from '../components/Card'
 import { SystemUser } from '../types'
 
@@ -78,6 +80,8 @@ export default function ControlCenterPage() {
   const [donations, setDonations] = useState<Donation[]>([])
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([])
   const [subscriberSearch, setSubscriberSearch] = useState('')
+  const [comments, setComments] = useState<CommunityComment[]>([])
+  const [commentSearch, setCommentSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [savingMessage, setSavingMessage] = useState('')
   const [editingApplicationId, setEditingApplicationId] = useState<string | null>(null)
@@ -121,12 +125,13 @@ export default function ControlCenterPage() {
   const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const [userData, applicationData, eventData, donationData, subscriberData, assistantSettingsData, assistantSummariesData, booksData] = await Promise.all([
+      const [userData, applicationData, eventData, donationData, subscriberData, commentData, assistantSettingsData, assistantSummariesData, booksData] = await Promise.all([
         getAccessProfiles(),
         getApplications(),
         getEvents(),
         getDonations(),
         getNewsletterSubscribers(),
+        getAllCommentsAdmin(),
         canManagePublicAssistant
           ? getPublicAiAssistantSettings()
           : Promise.resolve({
@@ -143,6 +148,7 @@ export default function ControlCenterPage() {
       setEvents(eventData)
       setDonations(donationData)
       setSubscribers(subscriberData)
+      setComments(commentData)
       setFirestoreBookCount(booksData.length)
       if (canManagePublicAssistant) {
         setPublicAiSettings(assistantSettingsData)
@@ -245,6 +251,17 @@ export default function ControlCenterPage() {
       || (subscriber.source_label || '').toLowerCase().includes(term)
     )
   }, [subscriberSearch, subscribers])
+
+  const filteredComments = useMemo(() => {
+    const term = commentSearch.trim().toLowerCase()
+    if (!term) return comments
+    return comments.filter((comment) =>
+      comment.name.toLowerCase().includes(term)
+      || comment.comment.toLowerCase().includes(term)
+      || comment.content_type.includes(term)
+      || (comment.email || '').toLowerCase().includes(term)
+    )
+  }, [commentSearch, comments])
 
   const selectedPublicAiUser =
     publicAiUserGroups.find((group) => group.key === selectedPublicAiUserKey) ?? publicAiUserGroups[0] ?? null
@@ -528,6 +545,23 @@ export default function ControlCenterPage() {
       console.error('Failed to delete subscriber:', error)
       setSavingMessage('Could not delete the subscriber right now.')
     }
+  }
+
+  const handleCommentStatus = async (comment: CommunityComment, status: CommentStatus) => {
+    try {
+      await updateCommentStatus(comment.id, status)
+      setComments((previous) => previous.map((entry) => entry.id === comment.id ? { ...entry, status } : entry))
+      setSavingMessage(`Comment marked ${status}.`)
+    } catch { setSavingMessage('Could not update the comment right now.') }
+  }
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!window.confirm('Delete this comment permanently?')) return
+    try {
+      await deleteComment(commentId)
+      setComments((previous) => previous.filter((comment) => comment.id !== commentId))
+      setSavingMessage('Comment deleted.')
+    } catch { setSavingMessage('Could not delete the comment right now.') }
   }
 
   if (loading) {
@@ -1236,6 +1270,41 @@ export default function ControlCenterPage() {
             ))}
           </div>
           {filteredSubscribers.length === 0 && <p className="text-sm text-slate-400">No subscribers match this search.</p>}
+        </Card>
+      ) : null}
+
+      {canManageSubscribers ? (
+        <Card title="Community Comments" description={`${comments.length} comments across public feedback and testimonials. Comments are published immediately; use this section to monitor or hide them.`}>
+          <div className="mb-4">
+            <Input
+              value={commentSearch}
+              onChange={(event) => setCommentSearch(event.target.value)}
+              placeholder="Search commenter, email, comment, or content type"
+              className={fieldClassName}
+            />
+          </div>
+          <div className="space-y-3">
+            {filteredComments.map((comment) => (
+              <div key={comment.id} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-emerald-400" />
+                    <p className="font-semibold text-white">{comment.name}</p>
+                    <Badge className="bg-white/10 text-slate-200 hover:bg-white/10">{comment.content_type}</Badge>
+                    <Badge className="bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15">{comment.status}</Badge>
+                  </div>
+                  {comment.email && <span className="text-xs text-slate-400">{comment.email}</span>}
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-slate-300">{comment.comment}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {comment.status !== 'hidden' && <Button variant="outline" className="border-slate-700 bg-slate-950 text-slate-100 hover:bg-slate-800 hover:text-white" onClick={() => void handleCommentStatus(comment, 'hidden')}>Hide</Button>}
+                  {comment.status === 'hidden' && <Button variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-100 hover:bg-emerald-500/20 hover:text-white" onClick={() => void handleCommentStatus(comment, 'approved')}>Publish</Button>}
+                  <Button variant="outline" className="border-rose-500/40 bg-rose-500/10 text-rose-100 hover:bg-rose-500/20 hover:text-white" onClick={() => void handleDeleteComment(comment.id)}>Delete</Button>
+                </div>
+              </div>
+            ))}
+          </div>
+          {filteredComments.length === 0 && <p className="text-sm text-slate-400">No comments match this search.</p>}
         </Card>
       ) : null}
     </div>

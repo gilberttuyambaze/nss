@@ -6,6 +6,7 @@
  *   - 'feedback_thanks'  : Thank-you to someone who submitted feedback
  *   - 'testimonial_thanks': Thank-you to someone who shared a testimonial
  *   - 'newsletter_welcome': NSS orientation email for a new subscriber
+ *   - 'comment_thanks'    : Thank-you to someone who posted a comment
  *
  * All emails use the school's NSS brand colours and professional templates.
  * BREVO_API_KEY stays server-side — never exposed to the client.
@@ -330,6 +331,14 @@ function buildNewsletterWelcomeEmail({ schoolName, name, baseUrl }) {
   </div></body></html>`
 }
 
+function buildCommentThanksEmail({ schoolName, name, contentType, baseUrl }) {
+  const safeName = esc(name || 'Friend')
+  const safeSchool = esc(schoolName)
+  const safeBaseUrl = esc(baseUrl)
+  const subject = contentType === 'testimonial' ? 'testimonial' : 'feedback'
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Thank you for your comment - ${safeSchool}</title><style>${BASE_CSS}.header{background:linear-gradient(135deg,#0f172a,#007d69)}.badge{background:#a3e635;color:#0f172a}.highlight-box{background:#effaf7;border:1px solid #bce9dd;border-left:4px solid #009d83}.highlight-label{color:#007d69}.highlight-text{color:#285a52}.btn{background:#009d83;color:#fff!important}</style></head><body><div class="wrap"><div class="header">${logoMarkup(schoolName)}<div class="badge">NSS Community</div><h1 class="title">Thank you for joining the conversation</h1><p class="subtitle">${safeSchool} • Community voices matter</p></div><div class="body"><p class="greeting">Hello, ${safeName}!</p><p class="para">Thank you for sharing your comment on a published ${subject} from <strong>${safeSchool}</strong>. Your perspective helps our students, families, educators, and wider community stay connected.</p><div class="highlight-box"><p class="highlight-label">Your comment is live</p><p class="highlight-text">Your comment was published immediately and is now part of the respectful conversation on the NSS website.</p></div><div class="btn-wrap"><a href="${safeBaseUrl}" class="btn">Visit the NSS Website →</a></div><p class="para">We appreciate your time, your kindness, and your contribution to the NSS community.</p></div><div class="footer"><strong>${safeSchool}</strong><br />Nyagatare District, Eastern Province, Rwanda<br />This email was sent because you posted a comment on the NSS website.<br />© ${new Date().getFullYear()} ${safeSchool}. Excellence in Education and Integrity.</div></div></body></html>`
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Main handler
 // ─────────────────────────────────────────────────────────────────────────────
@@ -346,7 +355,7 @@ export async function handleCommunityEmailRequest(request) {
 
   try {
     const body = await request.json()
-    const type = body?.type // 'password_reset' | 'feedback_thanks' | 'testimonial_thanks' | 'newsletter_welcome'
+    const type = body?.type // 'password_reset' | 'feedback_thanks' | 'testimonial_thanks' | 'newsletter_welcome' | 'comment_thanks'
     const email = body?.email?.trim()?.toLowerCase()
     const name = body?.name?.trim() || 'Friend'
     const schoolName = process.env.BREVO_SCHOOL_NAME || 'Nyagatare Secondary School'
@@ -354,7 +363,7 @@ export async function handleCommunityEmailRequest(request) {
 
     if (!email) return jsonResponse({ error: 'Recipient email is required.' }, 400)
 
-    const VALID_TYPES = ['password_reset', 'feedback_thanks', 'testimonial_thanks', 'newsletter_welcome']
+    const VALID_TYPES = ['password_reset', 'feedback_thanks', 'testimonial_thanks', 'newsletter_welcome', 'comment_thanks']
     if (!VALID_TYPES.includes(type)) {
       return jsonResponse({ error: `Invalid email type. Must be one of: ${VALID_TYPES.join(', ')}.` }, 400)
     }
@@ -384,6 +393,12 @@ export async function handleCommunityEmailRequest(request) {
     if (type === 'newsletter_welcome') {
       subject = `Welcome to the ${schoolName} community`
       htmlContent = buildNewsletterWelcomeEmail({ schoolName, name, baseUrl })
+    }
+
+    if (type === 'comment_thanks') {
+      const contentType = body?.contentType === 'testimonial' ? 'testimonial' : 'feedback'
+      subject = `Thank you for your comment - ${schoolName}`
+      htmlContent = buildCommentThanksEmail({ schoolName, name, contentType, baseUrl })
     }
 
     const brevoApiKey = process.env.BREVO_API_KEY

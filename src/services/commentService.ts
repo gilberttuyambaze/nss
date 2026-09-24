@@ -21,6 +21,7 @@ import {
   query,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { db } from '../firebase'
 
@@ -50,7 +51,7 @@ export interface CommentSubmitInput {
   content_type: CommentContentType
   content_id: string
   name: string
-  email?: string
+  email: string
   comment: string
 }
 
@@ -64,6 +65,7 @@ const MAX_EMAIL = 254
 const MAX_COMMENTS_PER_ITEM = 50
 
 const commentsCol = collection(db, 'comments')
+const commentContactsCol = collection(db, 'comment_contacts')
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sanitisation
@@ -85,10 +87,10 @@ function sanitiseText(value: unknown, label: string, maxLen: number): string {
   return cleaned
 }
 
-function sanitiseEmail(value: unknown): string | undefined {
-  if (!value || typeof value !== 'string') return undefined
+function sanitiseEmail(value: unknown): string {
+  if (!value || typeof value !== 'string') throw new Error('Email address is required.')
   const e = value.trim().toLowerCase()
-  if (!e) return undefined
+  if (!e) throw new Error('Email address is required.')
   if (e.length > MAX_EMAIL) throw new Error('Email address is too long.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error('Please enter a valid email address.')
   return e
@@ -127,11 +129,14 @@ export async function submitComment(input: CommentSubmitInput): Promise<string> 
     status: 'approved',
     created_at: now,
     updated_at: now,
-    ...(email ? { email } : {}),
   }
 
-  const ref = await addDoc(commentsCol, payload)
-  return ref.id
+  const batch = writeBatch(db)
+  const commentRef = doc(commentsCol)
+  batch.set(commentRef, payload)
+  batch.set(doc(commentContactsCol, commentRef.id), { email, created_at: now })
+  await batch.commit()
+  return commentRef.id
 }
 
 /** Get approved comments for a public content item. Email is stripped. */
@@ -163,8 +168,12 @@ export async function getAllCommentsAdmin(
     const constraints = contentType
       ? [where('content_type', '==', contentType), orderBy('created_at', 'desc')]
       : [orderBy('created_at', 'desc')]
-    const snap = await getDocs(query(commentsCol, ...constraints))
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Comment))
+    const [snap, contactsSnap] = await Promise.all([
+      getDocs(query(commentsCol, ...constraints)),
+      getDocs(commentContactsCol),
+    ])
+    const contacts = new Map(contactsSnap.docs.map((entry) => [entry.id, entry.data().email as string]))
+    return snap.docs.map((d) => ({ id: d.id, ...d.data(), ...(contacts.has(d.id) ? { email: contacts.get(d.id) } : {}) } as Comment))
   } catch (err) {
     console.error('Failed to load admin comments:', err)
     return []

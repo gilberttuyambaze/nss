@@ -11,6 +11,7 @@ import {
   type CommentContentType,
   type PublicComment,
 } from '@/services/commentService'
+import { sendCommentThanksEmail } from '@/lib/communityEmail'
 
 interface Props {
   contentType: CommentContentType
@@ -60,6 +61,7 @@ export function CommentsSection({ contentType, contentId, label = 'Comments' }: 
     e.preventDefault()
     setErrorMsg('')
     if (!name.trim()) { setErrorMsg('Please enter your name.'); return }
+    if (!email.trim()) { setErrorMsg('Please enter your email address so we can send your thank-you.'); return }
     if (!comment.trim() || comment.trim().length < 5) {
       setErrorMsg('Please write at least 5 characters.')
       return
@@ -71,9 +73,10 @@ export function CommentsSection({ contentType, contentId, label = 'Comments' }: 
         content_type: contentType,
         content_id: contentId,
         name: name.trim(),
-        email: email.trim() || undefined,
+        email: email.trim(),
         comment: comment.trim(),
       })
+      void sendCommentThanksEmail(email.trim(), name.trim(), contentType)
       setFormState('success')
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to submit. Please try again.')
@@ -136,7 +139,7 @@ export function CommentsSection({ contentType, contentId, label = 'Comments' }: 
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor={`comment-email-${contentId}`} className="text-xs font-semibold text-slate-700">
-                    Email <span className="text-slate-400 font-normal">(optional)</span>
+                    Email <span className="text-rose-500">*</span>
                   </Label>
                   <Input
                     id={`comment-email-${contentId}`}
@@ -145,6 +148,7 @@ export function CommentsSection({ contentType, contentId, label = 'Comments' }: 
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Not shown publicly"
                     maxLength={254}
+                    required
                     className="h-8 text-xs rounded-lg border-slate-200"
                   />
                 </div>

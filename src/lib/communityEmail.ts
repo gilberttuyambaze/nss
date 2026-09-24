@@ -35,11 +35,17 @@ interface NewsletterWelcomePayload extends CommunityEmailBase {
   type: 'newsletter_welcome'
 }
 
+interface CommentThanksPayload extends CommunityEmailBase {
+  type: 'comment_thanks'
+  contentType: 'feedback' | 'testimonial'
+}
+
 type CommunityEmailPayload =
   | PasswordResetEmailPayload
   | FeedbackThanksPayload
   | TestimonialThanksPayload
   | NewsletterWelcomePayload
+  | CommentThanksPayload
 
 async function postCommunityEmail(payload: CommunityEmailPayload): Promise<void> {
   const res = await fetch(API_ENDPOINT, {
@@ -130,6 +136,18 @@ export async function sendNewsletterWelcomeEmail(email: string): Promise<void> {
     })
   } catch {
     // The subscription is already saved; delivery is best effort.
+  }
+}
+
+export async function sendCommentThanksEmail(
+  email: string,
+  name: string,
+  contentType: 'feedback' | 'testimonial',
+): Promise<void> {
+  try {
+    await postCommunityEmail({ type: 'comment_thanks', email, name, contentType })
+  } catch {
+    // The comment is already published; delivery is best effort.
   }
 }
 

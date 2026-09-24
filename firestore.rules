@@ -529,11 +529,19 @@ service cloud.firestore {
       allow read: if isStaffViewer();
     }
 
+    match /comment_contacts/{commentId} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'created_at'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.created_at is string;
+      allow read, update, delete: if isStaffViewer();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Feedback
     // ─────────────────────────────────────────────────────────────────────────
     match /feedback/{id} {
-        // Public may read explicitly public feedback in a visible moderation state.
+      // Public may read explicitly public feedback in a visible moderation state.
       allow read: if resource.data.is_public == true
           && resource.data.status in ['pending', 'reviewed', 'resolved'];
 
@@ -553,7 +561,9 @@ service cloud.firestore {
 
       // Only staff may update status, make public, or delete
       allow update, delete: if isStaffViewer();
-
+      // Staff may read all feedback
+      allow read: if isStaffViewer();
+    }
 
     match /feedback_contacts/{feedbackId} {
       // Public may create only the contact record paired with its feedback.
@@ -562,18 +572,6 @@ service cloud.firestore {
         && request.resource.data.email.size() <= 254
         && request.resource.data.created_at is string;
       allow read, update, delete: if isStaffViewer();
-    }
-
-    match /feedback_contacts/{feedbackId} {
-      allow create: if request.resource.data.keys().hasOnly(['email', 'created_at'])
-        && request.resource.data.email is string
-        && request.resource.data.email.size() <= 254
-        && request.resource.data.created_at is string;
-      allow read: if isStaffViewer();
-      allow update, delete: if isStaffViewer();
-    }
-      // Staff may read all feedback
-      allow read: if isStaffViewer();
     }
   }
 }
