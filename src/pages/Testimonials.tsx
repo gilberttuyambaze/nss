@@ -27,8 +27,6 @@ const FILTER_OPTIONS: { value: TestimonialRole | 'all'; label: string }[] = [
 ]
 
 function TestimonialCard({ item }: { item: PublicTestimonial }) {
-  const [showComments, setShowComments] = useState(false)
-
   const initials = item.name
     .split(' ')
     .map((n) => n[0])
@@ -69,18 +67,7 @@ function TestimonialCard({ item }: { item: PublicTestimonial }) {
         </div>
       </footer>
 
-      {/* Comments toggle */}
-      <button
-        type="button"
-        onClick={() => setShowComments((v) => !v)}
-        className="text-xs font-semibold text-slate-400 hover:text-emerald-700 transition-colors"
-      >
-        {showComments ? 'Hide comments' : 'View / add comments'}
-      </button>
-
-      {showComments && (
-        <CommentsSection contentType="testimonial" contentId={item.id} />
-      )}
+      <CommentsSection contentType="testimonial" contentId={item.id} />
     </article>
   )
 }

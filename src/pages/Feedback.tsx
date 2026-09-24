@@ -66,7 +66,6 @@ const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
 // Public feedback card
 // ─────────────────────────────────────────────────────────────────────────────
 function FeedbackCard({ item }: { item: PublicFeedback }) {
-  const [showComments, setShowComments] = useState(false)
   const CategoryIcon = CATEGORIES.find((c) => c.value === item.category)?.icon ?? MessageSquare
 
   return (
@@ -87,17 +86,7 @@ function FeedbackCard({ item }: { item: PublicFeedback }) {
       </div>
       <p className="text-slate-700 text-sm leading-relaxed">{item.feedback}</p>
 
-      <button
-        type="button"
-        onClick={() => setShowComments((v) => !v)}
-        className="mt-4 text-xs font-semibold text-slate-400 hover:text-emerald-700 transition-colors"
-      >
-        {showComments ? 'Hide comments' : 'View / add comments'}
-      </button>
-
-      {showComments && (
-        <CommentsSection contentType="feedback" contentId={item.id} />
-      )}
+      <CommentsSection contentType="feedback" contentId={item.id} />
     </article>
   )
 }

@@ -145,11 +145,12 @@ export async function getApprovedComments(
   contentId: string
 ): Promise<PublicComment[]> {
   try {
-    const snap = await getDocs(query(commentsCol, orderBy('created_at', 'asc')))
+    const snap = await getDocs(query(commentsCol, where('status', '==', 'approved')))
 
     return snap.docs
       .map((d) => toPublicComment({ id: d.id, ...d.data() } as Comment))
-      .filter((item) => item.content_type === contentType && item.content_id === contentId && item.status === 'approved')
+      .filter((item) => item.content_type === contentType && item.content_id === contentId)
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
       .slice(0, MAX_COMMENTS_PER_ITEM)
   } catch (err) {
     console.error('Failed to load comments:', err)
