@@ -296,6 +296,7 @@ export function WhyNssStory() {
                 {activePillar.mediaType === 'video' ? (
                   <>
                     <video
+                      key={activePillar.videoUrl}
                       ref={videoRef}
                       autoPlay
                       loop
