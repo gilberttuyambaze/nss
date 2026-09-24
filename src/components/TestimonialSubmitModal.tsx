@@ -66,6 +66,7 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
 
     // Client-side validation (server also validates via service)
     if (!name.trim()) { setErrorMsg('Please enter your name.'); return }
+    if (!email.trim()) { setErrorMsg('Please enter your email address so we can send your confirmation.'); return }
     if (!role) { setErrorMsg('Please select your role.'); return }
     if (!testimonial.trim() || testimonial.trim().length < 30) {
       setErrorMsg('Please write at least 30 characters in your testimonial.')
@@ -80,7 +81,7 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
     try {
       await submitTestimonial({
         name: name.trim(),
-        email: email.trim() || undefined,
+        email: email.trim(),
         role: role as TestimonialRole,
         testimonial: testimonial.trim(),
         achievement: achievement.trim() || undefined,
@@ -89,7 +90,7 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
       })
       trackTestimonialSubmit()
       // Fire thank-you email in background (silently — never blocks the UI)
-      void sendTestimonialThanksEmail(email.trim() || undefined, name.trim(), role || undefined)
+      void sendTestimonialThanksEmail(email.trim(), name.trim(), role || undefined)
       setFormState('success')
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Submission failed. Please try again.')
@@ -179,10 +180,10 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
               />
             </div>
 
-            {/* Email (optional) */}
+            {/* Email */}
             <div className="space-y-1.5">
               <Label htmlFor="t-email" className="text-xs font-semibold text-slate-700">
-                Email address <span className="text-slate-400 font-normal">(optional — not displayed publicly)</span>
+                Email address <span className="text-rose-500">*</span> <span className="text-slate-400 font-normal">(not displayed publicly)</span>
               </Label>
               <Input
                 id="t-email"
@@ -191,6 +192,7 @@ export function TestimonialSubmitModal({ open, onClose }: Props) {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="your@email.com"
                 maxLength={254}
+                required
                 className="rounded-xl border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/20"
               />
             </div>

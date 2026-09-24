@@ -497,6 +497,15 @@ service cloud.firestore {
       allow read: if isStaffViewer();
     }
 
+    match /testimonial_contacts/{testimonialId} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'created_at'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.created_at is string;
+      allow read: if isStaffViewer();
+      allow update, delete: if isStaffViewer();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Comments (unified for testimonials and feedback)
     // ─────────────────────────────────────────────────────────────────────────
@@ -545,6 +554,15 @@ service cloud.firestore {
       // Only staff may update status, make public, or delete
       allow update, delete: if isStaffViewer();
 
+
+    match /feedback_contacts/{feedbackId} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'created_at'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.created_at is string;
+      allow read: if isStaffViewer();
+      allow update, delete: if isStaffViewer();
+    }
       // Staff may read all feedback
       allow read: if isStaffViewer();
     }

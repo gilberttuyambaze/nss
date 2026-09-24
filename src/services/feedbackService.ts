@@ -11,6 +11,7 @@
 
 import {
   addDoc,
+  writeBatch,
   collection,
   deleteDoc,
   doc,
@@ -63,7 +64,7 @@ export type PublicFeedback = Omit<Feedback, 'email' | 'reviewed_by'>
 
 export interface FeedbackSubmitInput {
   name: string
-  email?: string
+  email: string
   role?: FeedbackRole
   feedback: string
   category: FeedbackCategory
@@ -87,6 +88,7 @@ const MAX_URL = 500
 const MAX_PUBLIC_FETCH = 30
 
 const feedbackCol = collection(db, 'feedback')
+const feedbackContactsCol = collection(db, 'feedback_contacts')
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sanitisation
@@ -111,10 +113,10 @@ function sanitiseText(value: unknown, label: string, maxLen: number, required = 
   return cleaned
 }
 
-function sanitiseEmail(value: unknown): string | undefined {
-  if (!value || typeof value !== 'string') return undefined
+function sanitiseEmail(value: unknown): string {
+  if (!value || typeof value !== 'string') throw new Error('Email address is required.')
   const e = value.trim().toLowerCase()
-  if (!e) return undefined
+  if (!e) throw new Error('Email address is required.')
   if (e.length > MAX_EMAIL) throw new Error('Email address is too long.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Error('Please enter a valid email address.')
   return e
@@ -181,13 +183,21 @@ export async function submitFeedback(input: FeedbackSubmitInput): Promise<string
     is_public: true,
     created_at: now,
     updated_at: now,
-    ...(email ? { email } : {}),
     ...(role ? { role } : {}),
     ...(imageUrl ? { imageUrl } : {}),
   }
 
-  const ref = await addDoc(feedbackCol, payload)
-  return ref.id
+  const batch = writeBatch(db)
+  const feedbackRef = doc(feedbackCol)
+  batch.set(feedbackRef, payload)
+  if (email) {
+    batch.set(doc(feedbackContactsCol, feedbackRef.id), {
+      email,
+      created_at: now,
+    })
+  }
+  await batch.commit()
+  return feedbackRef.id
 }
 
 /**
@@ -212,7 +222,7 @@ export async function getPublicFeedback(maxCount = MAX_PUBLIC_FETCH): Promise<Pu
       })
       .slice(0, maxCount)
   } catch (err) {
-    console.error('Failed to load public feedback:', err)
+    console.error('Failed to load public feedback')
     return []
   }
 }
@@ -223,8 +233,12 @@ export async function getPublicFeedback(maxCount = MAX_PUBLIC_FETCH): Promise<Pu
 
 export async function getAllFeedbackAdmin(): Promise<Feedback[]> {
   try {
-    const snap = await getDocs(query(feedbackCol, orderBy('created_at', 'desc')))
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Feedback))
+    const [snap, contactsSnap] = await Promise.all([
+      getDocs(query(feedbackCol, orderBy('created_at', 'desc'))),
+      getDocs(feedbackContactsCol),
+    ])
+    const contacts = new Map(contactsSnap.docs.map((entry) => [entry.id, entry.data().email as string]))
+    return snap.docs.map((d) => ({ id: d.id, ...d.data(), ...(contacts.has(d.id) ? { email: contacts.get(d.id) } : {}) } as Feedback))
   } catch (err) {
     console.error('Failed to load admin feedback:', err)
     return []

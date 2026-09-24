@@ -120,6 +120,7 @@ function FeedbackForm() {
     e.preventDefault()
     setErrorMsg('')
     if (!name.trim()) { setErrorMsg('Please enter your name.'); return }
+    if (!email.trim()) { setErrorMsg('Please enter your email address so we can send your confirmation.'); return }
     if (!category) { setErrorMsg('Please select a category.'); return }
     if (!feedback.trim() || feedback.trim().length < 10) {
       setErrorMsg('Please write at least 10 characters.')
@@ -130,7 +131,7 @@ function FeedbackForm() {
     try {
       const payload: FeedbackSubmitInput = {
         name: name.trim(),
-        email: email.trim() || undefined,
+        email: email.trim(),
         role: role as FeedbackRole || undefined,
         feedback: feedback.trim(),
         category: category as FeedbackCategory,
@@ -138,7 +139,7 @@ function FeedbackForm() {
       await submitFeedback(payload)
       trackFeedbackSubmit(category)
       // Fire thank-you email in background — silently, never blocks the UI
-      void sendFeedbackThanksEmail(email.trim() || undefined, name.trim(), category || undefined)
+      void sendFeedbackThanksEmail(email.trim(), name.trim(), category || undefined)
       setFormState('success')
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Submission failed. Please try again.')
@@ -187,9 +188,9 @@ function FeedbackForm() {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="fb-email" className="text-xs font-semibold text-slate-700">
-            Email <span className="text-slate-400 font-normal">(optional)</span>
+            Email <span className="text-rose-500">*</span>
           </Label>
-          <Input id="fb-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Not displayed publicly" maxLength={254} className="rounded-xl" />
+          <Input id="fb-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Not displayed publicly" maxLength={254} required className="rounded-xl" />
         </div>
       </div>
 

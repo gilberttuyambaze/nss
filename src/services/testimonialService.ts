@@ -23,6 +23,7 @@ import {
   query,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { db } from '../firebase'
 
@@ -66,7 +67,7 @@ export type PublicTestimonial = Omit<Testimonial, 'email' | 'approved_by'>
 /** Input accepted from the public submission form */
 export interface TestimonialSubmitInput {
   name: string
-  email?: string
+  email: string
   role: TestimonialRole
   testimonial: string
   achievement?: string
@@ -91,6 +92,7 @@ const MAX_URL_LEN = 500
 const MAX_PUBLIC_FETCH = 50
 
 const testimonialsCol = collection(db, 'testimonials')
+const testimonialContactsCol = collection(db, 'testimonial_contacts')
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sanitisation utilities
@@ -122,10 +124,10 @@ function sanitiseText(value: unknown, label: string, maxLen: number, required = 
   return stripped
 }
 
-function sanitiseEmail(value: unknown): string | undefined {
-  if (!value || typeof value !== 'string') return undefined
+function sanitiseEmail(value: unknown): string {
+  if (!value || typeof value !== 'string') throw new Error('Email address is required.')
   const email = value.trim().toLowerCase()
-  if (!email) return undefined
+  if (!email) throw new Error('Email address is required.')
   if (email.length > MAX_EMAIL_LEN) throw new Error('Email address is too long.')
   // Basic format check — Firestore rules enforce this too
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Please enter a valid email address.')
@@ -206,15 +208,21 @@ export async function submitTestimonial(input: TestimonialSubmitInput): Promise<
     status: 'approved',
     created_at: now,
     updated_at: now,
-    ...(email ? { email } : {}),
     ...(achievement ? { achievement } : {}),
     ...(imageUrl ? { imageUrl } : {}),
     ...(school ? { school } : {}),
     ...(program ? { program } : {}),
   }
 
-  const ref = await addDoc(testimonialsCol, payload)
-  return ref.id
+  const batch = writeBatch(db)
+  const testimonialRef = doc(testimonialsCol)
+  batch.set(testimonialRef, payload)
+  batch.set(doc(testimonialContactsCol, testimonialRef.id), {
+    email,
+    created_at: now,
+  })
+  await batch.commit()
+  return testimonialRef.id
 }
 
 /**
@@ -252,8 +260,12 @@ export async function getPublishedTestimonials(maxCount = MAX_PUBLIC_FETCH): Pro
 
 export async function getAllTestimonialsAdmin(): Promise<Testimonial[]> {
   try {
-    const snap = await getDocs(query(testimonialsCol, orderBy('created_at', 'desc')))
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Testimonial))
+    const [snap, contactsSnap] = await Promise.all([
+      getDocs(query(testimonialsCol, orderBy('created_at', 'desc'))),
+      getDocs(testimonialContactsCol),
+    ])
+    const contacts = new Map(contactsSnap.docs.map((entry) => [entry.id, entry.data().email as string]))
+    return snap.docs.map((d) => ({ id: d.id, ...d.data(), ...(contacts.has(d.id) ? { email: contacts.get(d.id) } : {}) } as Testimonial))
   } catch (err) {
     console.error('Failed to load admin testimonials:', err)
     return []
