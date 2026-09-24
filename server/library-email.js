@@ -8,6 +8,22 @@ function jsonResponse(body, status = 200) {
   })
 }
 
+async function readJsonBody(request) {
+  if (typeof request?.json === 'function') {
+    return request.json()
+  }
+
+  if (request?.body && typeof request.body === 'object') {
+    return request.body
+  }
+
+  if (typeof request?.body === 'string') {
+    return JSON.parse(request.body)
+  }
+
+  throw new TypeError('Request body is not available')
+}
+
 function buildOtpVerificationEmail({ schoolName, name, code }) {
   return `
     <!DOCTYPE html>
@@ -160,7 +176,7 @@ export async function handleLibraryEmailRequest(request) {
   }
 
   try {
-    const body = await request.json()
+    const body = await readJsonBody(request)
     const type = body?.type || 'otp'
     const email = body?.email?.trim()?.toLowerCase()
     const name = body?.name?.trim() || 'Reader'
