@@ -11,6 +11,7 @@ import { RoleGate } from '@/loginpage/components/RoleGate';
 import { initAnalytics, trackPageView } from '@/lib/analytics';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import AnalyticsConsentBanner from '@/components/AnalyticsConsentBanner';
+import { Analytics } from '@vercel/analytics/react';
 
 // Initialise analytics once at module scope (safe no-op if unconfigured)
 initAnalytics();
@@ -113,6 +114,7 @@ const App = () => (
           <ScrollManager />
           <PublicAiAssistant />
           <AnalyticsConsentBanner />
+          <Analytics />
           <Suspense fallback={<RouteLoader />}>
             <Routes>
               <Route path="/" element={<Index />} />
