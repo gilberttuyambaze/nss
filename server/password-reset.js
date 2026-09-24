@@ -98,10 +98,61 @@ function getEnv(name, fallback) {
   return v || null
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Firebase Admin SDK initialisation (lazy, singleton)
+// ─────────────────────────────────────────────────────────────────────────────
+let _adminApp = null
+
+function getAdminApp() {
+  if (_adminApp) return _adminApp
+
+  const projectId = getEnv('FIREBASE_ADMIN_PROJECT_ID', null)
+  const clientEmail = getEnv('FIREBASE_ADMIN_CLIENT_EMAIL', null)
+  // Private key may have literal \n — convert to real newlines
+  const privateKey = (getEnv('FIREBASE_ADMIN_PRIVATE_KEY', null) || '').replace(/\\n/g, '\n')
+
+  if (!projectId || !clientEmail || !privateKey) {
+    return null // Admin SDK not configured — caller must handle
+  }
+
+  // Lazy-import so the module is only loaded when needed
+  const { initializeApp, getApps, cert } = require('firebase-admin/app')
+
+  const existing = getApps().find(a => a.name === 'nss-password-reset')
+  if (existing) {
+    _adminApp = existing
+    return _adminApp
+  }
+
+  _adminApp = initializeApp(
+    { credential: cert({ projectId, clientEmail, privateKey }) },
+    'nss-password-reset'
+  )
+  return _adminApp
+}
+
 /**
- * Step 1: Trigger Firebase's password reset email server-side.
- * Firebase sends ONE email with the real reset link.
- * This is a plain public API call — no admin credentials needed.
+ * Use Admin SDK to generate a real Firebase password-reset link
+ * WITHOUT Firebase sending any email. Returns the oobLink string.
+ */
+async function generateLinkWithAdminSdk(userEmail) {
+  const app = getAdminApp()
+  if (!app) {
+    throw new Error('ADMIN_SDK_NOT_CONFIGURED')
+  }
+
+  const { getAuth } = require('firebase-admin/auth')
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://nyagatare-secondary-school.vercel.app').replace(/\/$/, '')
+
+  const link = await getAuth(app).generatePasswordResetLink(userEmail, {
+    url: `${baseUrl}/reset-password`,
+  })
+  return link
+}
+
+/**
+ * Fallback: trigger Firebase's own reset email via the public REST API.
+ * Firebase sends ONE email with the real link. Used when Admin SDK is not configured.
  */
 async function triggerFirebaseReset(userEmail) {
   const apiKey = getEnv('FIREBASE_API_KEY', process.env.VITE_FIREBASE_API_KEY)
@@ -129,40 +180,31 @@ async function triggerFirebaseReset(userEmail) {
     }
     throw new Error(data?.error?.message || 'Firebase could not send the reset email.')
   }
-
-  // Firebase returns { email } — the reset link is delivered directly to the inbox
   return data.email || userEmail
 }
 
 /**
- * Step 2: Send a Brevo branded companion email letting the user
- * know the reset email is on its way and what to expect.
+ * Send the Brevo branded email with the real reset link.
  */
-async function sendBrevoCompanion({ email, name, schoolName }) {
+async function sendViaBrevo({ email, name, schoolName, resetLink }) {
   const brevoApiKey = process.env.BREVO_API_KEY
   if (!brevoApiKey) {
-    // Non-fatal — Firebase email was already sent
-    console.warn('[password-reset] BREVO_API_KEY not set; skipping branded email.')
-    return null
+    throw new Error('BREVO_API_KEY is not configured in the server environment.')
   }
-
   if (brevoApiKey.startsWith('xsmtpsib-')) {
-    console.warn('[password-reset] BREVO_API_KEY is an SMTP password, not a REST API key. Skipping branded email.')
-    return null
+    throw new Error('BREVO_API_KEY must be a REST API key (xkeysib-), not an SMTP password (xsmtpsib-).')
   }
 
   const fromEmail = process.env.BREVO_FROM_EMAIL || 'nshekschool@yahoo.com'
   const fromName = process.env.BREVO_FROM_NAME || schoolName
-  const htmlContent = buildPasswordResetEmail({ schoolName, name,
-    // We can't intercept the Firebase link without Admin SDK,
-    // so the branded email is a notification that the real link is on its way.
-    resetLink: `https://nss-website-8a16a.firebaseapp.com/__/auth/action?mode=resetPassword`,
-  })
+  const htmlContent = buildPasswordResetEmail({ schoolName, name, resetLink })
+  const subject = `Reset your ${schoolName} Library password`
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 8000)
+  let res
   try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       signal: controller.signal,
       headers: {
@@ -173,22 +215,31 @@ async function sendBrevoCompanion({ email, name, schoolName }) {
       body: JSON.stringify({
         sender: { name: fromName, email: fromEmail },
         to: [{ email, name }],
-        subject: `Password reset requested — ${schoolName} Library`,
+        subject,
         htmlContent,
       }),
     })
-    const data = await res.json().catch(() => null)
-    if (!res.ok) {
-      console.warn('[password-reset] Brevo rejected:', data?.code, data?.message)
-      return null // Non-fatal — Firebase already sent the functional email
-    }
-    return data?.messageId || 'accepted'
-  } catch (err) {
-    console.warn('[password-reset] Brevo companion email failed (non-fatal):', err?.message)
-    return null
   } finally {
     clearTimeout(timer)
   }
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => null)
+    const brevoCode = errData?.code || ''
+    const brevoMsg = errData?.message || ''
+    console.error('[password-reset] Brevo rejected:', brevoCode, brevoMsg)
+
+    if (brevoCode === 'unauthorized' || brevoMsg.toLowerCase().includes('not enabled')) {
+      throw new Error('Brevo API key is disabled or invalid. Generate a new xkeysib- key at app.brevo.com → SMTP & API → API Keys.')
+    }
+    if (brevoMsg.toLowerCase().includes('sender')) {
+      throw new Error(`Brevo sender (${fromEmail}) is not verified. Add it at app.brevo.com → Senders.`)
+    }
+    throw new Error(brevoMsg || `Brevo returned ${res.status}`)
+  }
+
+  const data = await res.json()
+  return data.messageId || 'accepted'
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -219,25 +270,36 @@ export async function handlePasswordResetRequest(request) {
       return jsonResponse({ error: 'Email address is required.' }, 400)
     }
 
-    // Step 1 (required): Trigger Firebase's own reset email.
-    // Firebase sends the real reset link directly — no Admin SDK needed.
+    // ── Path A: Admin SDK is configured ─────────────────────────────────────
+    // Generate the real Firebase link WITHOUT Firebase sending any email,
+    // then send ONLY the Brevo-branded email with the real working link.
+    try {
+      const resetLink = await generateLinkWithAdminSdk(email)
+      const messageId = await sendViaBrevo({ email, name, schoolName, resetLink })
+      return jsonResponse({ ok: true, provider: 'brevo', messageId })
+    } catch (adminErr) {
+      if (adminErr?.message !== 'ADMIN_SDK_NOT_CONFIGURED') {
+        // Real error from Admin SDK or Brevo — surface it
+        throw adminErr
+      }
+      // Admin SDK not configured — fall through to Path B
+      console.warn('[password-reset] Admin SDK not configured. Falling back to Firebase public email.')
+    }
+
+    // ── Path B: Fallback — Firebase sends its own email ─────────────────────
+    // Used when FIREBASE_ADMIN_* env vars are not yet filled in.
     await triggerFirebaseReset(email)
-
-    // Step 2 (best-effort): Send Brevo branded companion notification.
-    // If Brevo fails, the Firebase email still works — user is not blocked.
-    const brevoMessageId = await sendBrevoCompanion({ email, name, schoolName })
-
     return jsonResponse({
       ok: true,
-      provider: brevoMessageId ? 'firebase+brevo' : 'firebase',
-      message: 'Password reset email sent.',
+      provider: 'firebase',
+      message: 'Password reset email sent by Firebase. Add FIREBASE_ADMIN_* vars to enable branded Brevo email.',
     })
   } catch (err) {
     console.error('[password-reset] Error:', err?.message || err)
+    const is404 = err?.message?.includes('EMAIL_NOT_FOUND') || err?.message?.includes('No library account')
     return jsonResponse(
       { error: err instanceof Error ? err.message : 'Internal error processing password reset.' },
-      err?.message?.includes('EMAIL_NOT_FOUND') || err?.message?.includes('No library account') ? 404 : 500
+      is404 ? 404 : 500
     )
   }
 }
-
