@@ -10,6 +10,7 @@ import Seo from '@/components/Seo'
 import ContentMediaCarousel from '@/components/ContentMediaCarousel'
 import { ScrollReveal } from '@/components/ScrollReveal'
 import { createNewsletterSubscriber, getEvents } from '@/services/firestoreService'
+import { sendNewsletterWelcomeEmail } from '@/lib/communityEmail'
 import { ContentMediaItem, Event } from '@/types/database'
 
 const getEventMedia = (event: Event): ContentMediaItem[] => {
@@ -103,6 +104,7 @@ const Events = () => {
 
     try {
       const result = await createNewsletterSubscriber({ email: subscriberEmail, source: 'events' })
+      if (result.shouldSendWelcome) void sendNewsletterWelcomeEmail(result.subscriber.email)
       setSubscriberMessage(
         result.duplicate
           ? 'This email is already subscribed. We refreshed your Events Page updates.'

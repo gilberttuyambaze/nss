@@ -42,7 +42,7 @@ const loginModes = [
     id: 'staff',
     label: 'Staff & Admin',
     title: 'Faculty & Administrative Login',
-    description: 'Direct entry for Teachers, DOS, Headmaster, Admissions Office, Bursar, and System Administrators.',
+    description: "Direct entry for staff's members",
     emailPlaceholder: 'staff@nyagataress.edu.rw',
   },
   {

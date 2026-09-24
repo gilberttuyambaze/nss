@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createNewsletterSubscriber } from '@/services/firestoreService';
+import { sendNewsletterWelcomeEmail } from '@/lib/communityEmail';
 import { ScrollReveal } from './ScrollReveal';
 
 interface FooterProps {
@@ -36,6 +37,7 @@ export function Footer({ variant = 'default' }: FooterProps) {
 
     try {
       const result = await createNewsletterSubscriber({ email: subscriberEmail, source: 'footer' });
+      if (result.shouldSendWelcome) void sendNewsletterWelcomeEmail(result.subscriber.email);
       setSubscriberMessage(
         result.duplicate
           ? 'You are already subscribed for school notifications.'

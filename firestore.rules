@@ -229,9 +229,20 @@ service cloud.firestore {
     }
 
     match /newsletter_subscribers/{subscriberId} {
-      allow read: if isSuperAdmin() || isStaffViewer() || isBootstrapAdmin();
+      // Public signup may check only its deterministic, hashed document ID.
+      allow get: if true;
+      allow list: if isSuperAdmin() || isStaffViewer() || isBootstrapAdmin();
       allow create: if true;
-      allow update, delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
+      allow update: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer()
+        || (
+          resource.data.status == 'unsubscribed'
+          && request.resource.data.status == 'subscribed'
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'source', 'source_label', 'sources', 'status', 'unsubscribed_at', 'updated_at'
+          ])
+        );
+      allow delete: if isSuperAdmin() || isBootstrapAdmin() || isStaffViewer();
     }
 
     match /public_ai_conversations/{conversationId} {

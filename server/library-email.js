@@ -25,6 +25,7 @@ async function readJsonBody(request) {
 }
 
 function buildOtpVerificationEmail({ schoolName, name, code }) {
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://nyagatare-secondary-school.vercel.app').replace(/\/$/, '')
   return `
     <!DOCTYPE html>
     <html>
@@ -34,6 +35,8 @@ function buildOtpVerificationEmail({ schoolName, name, code }) {
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }
         .container { max-width: 580px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); }
         .header { background: #0f172a; padding: 32px 28px; text-align: center; color: #ffffff; }
+        .logo-wrap { width: 68px; height: 68px; margin: 0 auto 14px; padding: 5px; background: #ffffff; border-radius: 18px; }
+        .logo { display: block; width: 58px; height: 58px; object-fit: contain; border-radius: 14px; }
         .badge { display: inline-block; background: #22d3ee; color: #0f172a; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; padding: 4px 12px; border-radius: 9999px; margin-bottom: 12px; }
         .title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
         .subtitle { margin: 6px 0 0; font-size: 13px; color: #94a3b8; }
@@ -49,6 +52,7 @@ function buildOtpVerificationEmail({ schoolName, name, code }) {
     <body>
       <div class="container">
         <div class="header">
+          <div class="logo-wrap"><img class="logo" src="${baseUrl}/images/nss-logo.jpg" alt="${schoolName} logo" /></div>
           <div class="badge">Digital Curriculum Library</div>
           <h1 class="title">${schoolName}</h1>
           <p class="subtitle">Nyagatare, Eastern Province, Rwanda • CBC Digital Excellence</p>

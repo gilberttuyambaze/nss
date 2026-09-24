@@ -2174,18 +2174,30 @@ export const createNewsletterSubscriber = async ({
     throw new Error('Please provide a valid email address.')
   }
 
-  const existing = await getDocs(query(newsletterSubscribersCollection, where('email', '==', normalizedEmail)))
-  const existingDoc = existing.docs[0]
+  const emailHash = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(normalizedEmail),
+  )
+  const subscriberId = Array.from(new Uint8Array(emailHash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  const subscriberRef = doc(newsletterSubscribersCollection, subscriberId)
+  const existingSnapshot = await getDoc(subscriberRef)
   const timestamp = nowIso()
   const sourceLabel = newsletterSourceLabels[source]
 
-  if (existingDoc) {
-    const existingData = existingDoc.data() as Partial<NewsletterSubscriber>
+  if (existingSnapshot.exists()) {
+    const existingData = existingSnapshot.data() as Partial<NewsletterSubscriber>
+    if (existingData.status !== 'unsubscribed') {
+      return {
+        subscriber: withId(existingSnapshot.id, existingSnapshot.data()) as NewsletterSubscriber,
+        duplicate: true,
+        shouldSendWelcome: false,
+      }
+    }
     const mergedSources = Array.from(
       new Set([...(existingData.sources ?? ([existingData.source].filter(Boolean) as Array<'footer' | 'events'>)), source])
     )
 
-    await updateDoc(doc(newsletterSubscribersCollection, existingDoc.id), removeUndefined({
+    await updateDoc(subscriberRef, removeUndefined({
       source,
       source_label: sourceLabel,
       sources: mergedSources,
@@ -2193,10 +2205,11 @@ export const createNewsletterSubscriber = async ({
       unsubscribed_at: null,
       updated_at: timestamp,
     }))
-    const snapshot = await getDoc(doc(newsletterSubscribersCollection, existingDoc.id))
+    const snapshot = await getDoc(subscriberRef)
     return {
       subscriber: withId(snapshot.id, snapshot.data()) as NewsletterSubscriber,
       duplicate: true,
+      shouldSendWelcome: existingData.status === 'unsubscribed',
     }
   }
 
@@ -2211,10 +2224,11 @@ export const createNewsletterSubscriber = async ({
     updated_at: timestamp,
   })
 
-  const ref = await addDoc(newsletterSubscribersCollection, document)
+  await setDoc(subscriberRef, document)
   return {
-    subscriber: withId(ref.id, document) as NewsletterSubscriber,
+    subscriber: withId(subscriberId, document) as NewsletterSubscriber,
     duplicate: false,
+    shouldSendWelcome: true,
   }
 }
 

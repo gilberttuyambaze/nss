@@ -77,6 +77,7 @@ export default function ControlCenterPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [donations, setDonations] = useState<Donation[]>([])
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([])
+  const [subscriberSearch, setSubscriberSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [savingMessage, setSavingMessage] = useState('')
   const [editingApplicationId, setEditingApplicationId] = useState<string | null>(null)
@@ -234,6 +235,16 @@ export default function ControlCenterPage() {
       }))
       .sort((left, right) => new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime())
   }, [publicAiSummaries])
+
+  const filteredSubscribers = useMemo(() => {
+    const term = subscriberSearch.trim().toLowerCase()
+    if (!term) return subscribers
+    return subscribers.filter((subscriber) =>
+      subscriber.email.toLowerCase().includes(term)
+      || subscriber.source.toLowerCase().includes(term)
+      || (subscriber.source_label || '').toLowerCase().includes(term)
+    )
+  }, [subscriberSearch, subscribers])
 
   const selectedPublicAiUser =
     publicAiUserGroups.find((group) => group.key === selectedPublicAiUserKey) ?? publicAiUserGroups[0] ?? null
@@ -1188,9 +1199,17 @@ export default function ControlCenterPage() {
       ) : null}
 
       {canManageSubscribers ? (
-        <Card title="Newsletter Audience" description="Update subscriber status or remove records from the live audience ledger.">
+        <Card title="Newsletter Audience" description={`${subscribers.length} subscribed email${subscribers.length === 1 ? '' : 's'} in the live audience ledger. Search, update status, or remove records.`}>
+          <div className="mb-4">
+            <Input
+              value={subscriberSearch}
+              onChange={(event) => setSubscriberSearch(event.target.value)}
+              placeholder="Search subscriber email or source"
+              className={fieldClassName}
+            />
+          </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {subscribers.slice(0, 12).map((subscriber) => (
+            {filteredSubscribers.map((subscriber) => (
               <div key={subscriber.id} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="font-semibold text-white">{subscriber.email}</p>
@@ -1216,6 +1235,7 @@ export default function ControlCenterPage() {
               </div>
             ))}
           </div>
+          {filteredSubscribers.length === 0 && <p className="text-sm text-slate-400">No subscribers match this search.</p>}
         </Card>
       ) : null}
     </div>

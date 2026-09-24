@@ -9,9 +9,15 @@ function jsonResponse(body, status = 200) {
 }
 
 function buildInviteEmail({ schoolName, inviterName, role, signupUrl, expiresAt }) {
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://nyagatare-secondary-school.vercel.app').replace(/\/$/, '')
+  const supportEmail = process.env.NSS_SUPPORT_EMAIL || process.env.BREVO_FROM_EMAIL || 'nshekschool@yahoo.com'
   return `
     <div style="font-family:Arial,sans-serif;background:#020617;padding:32px;color:#e2e8f0;">
-      <div style="max-width:640px;margin:0 auto;background:#0f172a;border:1px solid rgba(34,211,238,0.25);border-radius:20px;padding:32px;">
+      <div style="max-width:640px;margin:0 auto;background:#0f172a;border:1px solid rgba(34,211,238,0.25);border-radius:20px;overflow:hidden;">
+        <div style="padding:28px 32px 18px;text-align:center;border-bottom:1px solid rgba(148,163,184,0.2);">
+          <img src="${baseUrl}/images/nss-logo.jpg" alt="${schoolName} logo" style="width:68px;height:68px;object-fit:contain;border-radius:16px;background:#fff;padding:5px;" />
+        </div>
+        <div style="padding:32px;">
         <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:#67e8f9;">${schoolName}</p>
         <h1 style="margin:0 0 16px;font-size:30px;line-height:1.2;color:#ffffff;">You have been invited to join the NSS system</h1>
         <p style="margin:0 0 12px;font-size:16px;line-height:1.7;">
@@ -33,6 +39,10 @@ function buildInviteEmail({ schoolName, inviterName, role, signupUrl, expiresAt 
             timeStyle: 'short',
           })}.
         </p>
+        </div>
+        <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 32px;text-align:center;font-size:12px;line-height:1.7;color:#64748b;">
+          <strong style="color:#0f172a;">${schoolName}</strong><br />Nyagatare District, Eastern Province, Rwanda<br />Questions? Contact <a href="mailto:${supportEmail}" style="color:#009d83;font-weight:700;">${supportEmail}</a><br />${new Date().getFullYear()} ${schoolName}. Excellence in Education and Integrity.
+        </div>
       </div>
     </div>
   `

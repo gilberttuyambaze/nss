@@ -3,6 +3,8 @@ import { getAiProviderConfigs, getProviderHeaders, normaliseAiProviderSelection 
 const REQUEST_TIMEOUT_MS = 8000
 
 function buildFailureEmailHtml({ provider, message, pagePath, visitor, assistantType }) {
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://nyagatare-secondary-school.vercel.app').replace(/\/$/, '')
+  const supportEmail = process.env.NSS_SUPPORT_EMAIL || process.env.BREVO_FROM_EMAIL || 'nshekschool@yahoo.com'
   const safeProvider = String(provider || 'unknown provider')
   const safePage = String(pagePath || '/').replace(/</g, '&lt;')
   const safeVisitorName = String(visitor?.name || 'Website visitor').replace(/</g, '&lt;')
@@ -11,7 +13,9 @@ function buildFailureEmailHtml({ provider, message, pagePath, visitor, assistant
 
   return `
     <div style="font-family:Arial,sans-serif;background:#020617;padding:32px;color:#e2e8f0;">
-      <div style="max-width:720px;margin:0 auto;background:#0f172a;border:1px solid rgba(34,211,238,0.25);border-radius:20px;padding:28px;">
+      <div style="max-width:720px;margin:0 auto;background:#0f172a;border:1px solid rgba(34,211,238,0.25);border-radius:20px;overflow:hidden;">
+        <div style="padding:24px;text-align:center;border-bottom:1px solid rgba(148,163,184,0.2);"><img src="${baseUrl}/images/nss-logo.jpg" alt="Nyagatare Secondary School logo" style="width:68px;height:68px;object-fit:contain;border-radius:16px;background:#fff;padding:5px;" /></div>
+        <div style="padding:28px;">
         <p style="margin:0 0 12px;font-size:12px;letter-spacing:0.2em;text-transform:uppercase;color:#67e8f9;">NSS System Alert</p>
         <h1 style="margin:0 0 16px;font-size:28px;line-height:1.3;color:#ffffff;">Public AI provider failed</h1>
         <p style="margin:0 0 12px;font-size:16px;line-height:1.7;">
@@ -30,6 +34,8 @@ function buildFailureEmailHtml({ provider, message, pagePath, visitor, assistant
         <p style="margin:0;font-size:14px;line-height:1.7;color:#94a3b8;">
           This alert was generated automatically so the public assistant can continue with a working model selection.
         </p>
+        </div>
+        <div style="background:#f8fafc;padding:18px 28px;text-align:center;font-size:12px;line-height:1.7;color:#64748b;">Nyagatare Secondary School<br />Questions? Contact <a href="mailto:${supportEmail}" style="color:#009d83;font-weight:700;">${supportEmail}</a><br />Excellence in Education and Integrity.</div>
       </div>
     </div>
   `

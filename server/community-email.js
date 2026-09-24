@@ -1,10 +1,11 @@
 /**
  * NSS Community Email Server — /server/community-email.js
  * =========================================================
- * Handles three email types via Brevo:
+ * Handles community email types via Brevo:
  *   - 'password_reset'   : Library password-reset link (Brevo, not Firebase)
  *   - 'feedback_thanks'  : Thank-you to someone who submitted feedback
  *   - 'testimonial_thanks': Thank-you to someone who shared a testimonial
+ *   - 'newsletter_welcome': NSS orientation email for a new subscriber
  *
  * All emails use the school's NSS brand colours and professional templates.
  * BREVO_API_KEY stays server-side — never exposed to the client.
@@ -39,6 +40,8 @@ const BASE_CSS = `
           border: 1px solid #e2e8f0; border-radius: 20px; overflow: hidden;
           box-shadow: 0 8px 32px -8px rgba(15,23,42,0.10); }
   .header { padding: 36px 32px 28px; text-align: center; color: #ffffff; }
+  .logo-wrap { width: 68px; height: 68px; margin: 0 auto 14px; padding: 5px; background: #ffffff; border-radius: 18px; }
+  .logo { display: block; width: 58px; height: 58px; object-fit: contain; border-radius: 14px; }
   .badge { display: inline-block; font-weight: 800; font-size: 10px;
            text-transform: uppercase; letter-spacing: 0.14em; padding: 4px 14px;
            border-radius: 9999px; margin-bottom: 14px; }
@@ -62,6 +65,11 @@ const BASE_CSS = `
   .footer a { color: #009d83; text-decoration: none; font-weight: 700; }
 `
 
+function logoMarkup(schoolName) {
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://nyagatare-secondary-school.vercel.app').replace(/\/$/, '')
+  return `<div class="logo-wrap"><img class="logo" src="${esc(baseUrl)}/images/nss-logo.jpg" alt="${esc(schoolName)} logo" /></div>`
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. Password Reset — clean teal + dark template
 // ─────────────────────────────────────────────────────────────────────────────
@@ -84,6 +92,7 @@ function buildPasswordResetEmail({ schoolName, name, resetLink }) {
   </style></head>
   <body><div class="wrap">
     <div class="header">
+      ${logoMarkup(schoolName)}
       <div class="badge">NSS Digital Library</div>
       <h1 class="title">Password Reset</h1>
       <p class="subtitle">${safeSchool} • Secure Account Recovery</p>
@@ -140,6 +149,7 @@ function buildFeedbackThanksEmail({ schoolName, name, category }) {
   </style></head>
   <body><div class="wrap">
     <div class="header">
+      ${logoMarkup(schoolName)}
       <div class="badge">Community Voices</div>
       <h1 class="title">Thank You, ${safeName}!</h1>
       <p class="subtitle">${safeSchool} • Feedback Received</p>
@@ -221,6 +231,7 @@ function buildTestimonialThanksEmail({ schoolName, name, role }) {
   </style></head>
   <body><div class="wrap">
     <div class="header">
+      ${logoMarkup(schoolName)}
       <div class="badge">NSS Testimonial Received</div>
       <h1 class="title">Thank You, ${safeName}!</h1>
       <div class="role-pill">${roleDisplay}</div>
@@ -271,6 +282,54 @@ function buildTestimonialThanksEmail({ schoolName, name, role }) {
   </div></body></html>`
 }
 
+function buildNewsletterWelcomeEmail({ schoolName, name, baseUrl }) {
+  const safeName = esc(name || 'NSS Community Member')
+  const safeSchool = esc(schoolName)
+  const safeBaseUrl = esc(baseUrl)
+  const supportEmail = esc(process.env.NSS_SUPPORT_EMAIL || 'nshekschool@yahoo.com')
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Welcome to the NSS community - ${safeSchool}</title>
+  <style>
+    ${BASE_CSS}
+    .header { background: linear-gradient(135deg, #0f172a 0%, #007d69 100%); }
+    .badge { background: #a3e635; color: #0f172a; }
+    .logo-wrap { width: 72px; height: 72px; margin: 0 auto 16px; padding: 6px; background: #ffffff; border-radius: 20px; }
+    .logo { display: block; width: 60px; height: 60px; object-fit: contain; border-radius: 14px; }
+    .highlight-box { background: #effaf7; border: 1px solid #bce9dd; border-left: 4px solid #009d83; }
+    .highlight-label { color: #007d69; }
+    .highlight-text { color: #285a52; }
+    .btn { background: #009d83; color: #ffffff !important; box-shadow: 0 4px 14px rgba(0,157,131,0.3); }
+    .guide { margin: 20px 0; padding: 0; list-style: none; }
+    .guide li { padding: 10px 0; border-bottom: 1px solid #f1f5f9; color: #334155; font-size: 14px; line-height: 1.55; }
+    .guide li:last-child { border-bottom: 0; }
+    .signature { font-size: 13px; color: #64748b; margin-top: 24px; padding-top: 16px; border-top: 1px dashed #e2e8f0; }
+  </style></head><body><div class="wrap">
+    <div class="header">
+      <div class="logo-wrap"><img class="logo" src="${safeBaseUrl}/images/nss-logo.jpg" alt="${safeSchool} logo" /></div>
+      <div class="badge">NSS Official Updates</div>
+      <h1 class="title">Welcome to our community</h1>
+      <p class="subtitle">${safeSchool} - Learn, connect, and grow</p>
+    </div>
+    <div class="body">
+      <p class="greeting">Hello, ${safeName}!</p>
+      <p class="para">Thank you for subscribing to the official updates from <strong>${safeSchool}</strong>. We are delighted to welcome you into the NSS ecosystem, where families, learners, educators, and friends of the school stay connected to the work we do together.</p>
+      <div class="highlight-box"><p class="highlight-label">You are now connected</p><p class="highlight-text">You will receive selected updates about admissions deadlines, term examination dates, science fairs, school events, and opportunities for our learning community.</p></div>
+      <p class="para"><strong>Your quick guide to NSS online:</strong></p>
+      <ul class="guide">
+        <li><strong>School home:</strong> Explore announcements, campus life, events, testimonials, and school news.</li>
+        <li><strong>Digital Library:</strong> Read verified REB textbooks and curriculum resources at <a href="${safeBaseUrl}/library">the NSS Digital Library</a>.</li>
+        <li><strong>Admissions:</strong> Start or track an application through the online admissions area.</li>
+        <li><strong>Events:</strong> Follow academic milestones, science fairs, term dates, and community gatherings.</li>
+        <li><strong>Feedback:</strong> Share ideas and experiences that help Nyagatare Secondary School improve.</li>
+      </ul>
+      <div class="btn-wrap"><a href="${safeBaseUrl}" class="btn">Visit the NSS Website -&gt;</a></div>
+      <div class="signature">With warm regards,<br /><strong>The Nyagatare Secondary School Team</strong><br /><em>Nyagatare District, Eastern Province, Rwanda</em></div>
+    </div>
+    <div class="footer"><strong>${safeSchool}</strong><br />Nyagatare District, Eastern Province, Rwanda<br />Questions? Contact <a href="mailto:${supportEmail}">${supportEmail}</a><br />You received this email because you subscribed to NSS Official Updates.<br />&copy; ${new Date().getFullYear()} ${safeSchool}. Excellence in Education and Integrity.</div>
+  </div></body></html>`
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Main handler
 // ─────────────────────────────────────────────────────────────────────────────
@@ -287,7 +346,7 @@ export async function handleCommunityEmailRequest(request) {
 
   try {
     const body = await request.json()
-    const type = body?.type // 'password_reset' | 'feedback_thanks' | 'testimonial_thanks'
+    const type = body?.type // 'password_reset' | 'feedback_thanks' | 'testimonial_thanks' | 'newsletter_welcome'
     const email = body?.email?.trim()?.toLowerCase()
     const name = body?.name?.trim() || 'Friend'
     const schoolName = process.env.BREVO_SCHOOL_NAME || 'Nyagatare Secondary School'
@@ -295,7 +354,7 @@ export async function handleCommunityEmailRequest(request) {
 
     if (!email) return jsonResponse({ error: 'Recipient email is required.' }, 400)
 
-    const VALID_TYPES = ['password_reset', 'feedback_thanks', 'testimonial_thanks']
+    const VALID_TYPES = ['password_reset', 'feedback_thanks', 'testimonial_thanks', 'newsletter_welcome']
     if (!VALID_TYPES.includes(type)) {
       return jsonResponse({ error: `Invalid email type. Must be one of: ${VALID_TYPES.join(', ')}.` }, 400)
     }
@@ -320,6 +379,11 @@ export async function handleCommunityEmailRequest(request) {
       const role = body?.role?.trim() || 'other'
       subject = `Thank you for sharing your story — ${schoolName} 🎓`
       htmlContent = buildTestimonialThanksEmail({ schoolName, name, role })
+    }
+
+    if (type === 'newsletter_welcome') {
+      subject = `Welcome to the ${schoolName} community`
+      htmlContent = buildNewsletterWelcomeEmail({ schoolName, name, baseUrl })
     }
 
     const brevoApiKey = process.env.BREVO_API_KEY

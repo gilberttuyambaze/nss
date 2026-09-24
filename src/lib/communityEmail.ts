@@ -31,10 +31,15 @@ interface TestimonialThanksPayload extends CommunityEmailBase {
   role?: string
 }
 
+interface NewsletterWelcomePayload extends CommunityEmailBase {
+  type: 'newsletter_welcome'
+}
+
 type CommunityEmailPayload =
   | PasswordResetEmailPayload
   | FeedbackThanksPayload
   | TestimonialThanksPayload
+  | NewsletterWelcomePayload
 
 async function postCommunityEmail(payload: CommunityEmailPayload): Promise<void> {
   const res = await fetch(API_ENDPOINT, {
@@ -111,6 +116,20 @@ export async function sendTestimonialThanksEmail(
     })
   } catch {
     // Swallow — testimonial is already saved, thank-you email is best-effort
+  }
+}
+
+/** Send a branded NSS welcome email after newsletter signup. */
+export async function sendNewsletterWelcomeEmail(email: string): Promise<void> {
+  if (!email.trim()) return
+  try {
+    await postCommunityEmail({
+      type: 'newsletter_welcome',
+      email: email.trim(),
+      name: 'NSS Community Member',
+    })
+  } catch {
+    // The subscription is already saved; delivery is best effort.
   }
 }
 

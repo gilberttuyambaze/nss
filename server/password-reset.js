@@ -45,6 +45,8 @@ function esc(str = '') {
 function buildPasswordResetEmail({ schoolName, name, resetLink }) {
   const safeName = esc(name || 'Reader')
   const safeSchool = esc(schoolName)
+  const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://nyagatare-secondary-school.vercel.app').replace(/\/$/, '')
+  const supportEmail = esc(process.env.NSS_SUPPORT_EMAIL || process.env.BREVO_FROM_EMAIL || 'nshekschool@yahoo.com')
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Reset your NSS Library password</title>
@@ -53,6 +55,7 @@ function buildPasswordResetEmail({ schoolName, name, resetLink }) {
     body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:20px 0}
     .wrap{max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:20px;overflow:hidden;box-shadow:0 8px 32px -8px rgba(15,23,42,.10)}
     .header{background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);padding:36px 32px 28px;text-align:center;color:#fff}
+    .logo-wrap{width:68px;height:68px;margin:0 auto 14px;padding:5px;background:#fff;border-radius:18px}.logo{display:block;width:58px;height:58px;object-fit:contain;border-radius:14px}
     .badge{display:inline-block;background:#009d83;color:#fff;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.14em;padding:4px 14px;border-radius:9999px;margin-bottom:14px}
     .title{margin:0;font-size:22px;font-weight:900;letter-spacing:-.02em}
     .subtitle{margin:6px 0 0;font-size:13px;opacity:.75}
@@ -70,6 +73,7 @@ function buildPasswordResetEmail({ schoolName, name, resetLink }) {
   </style></head>
   <body><div class="wrap">
     <div class="header">
+      <div class="logo-wrap"><img class="logo" src="${baseUrl}/images/nss-logo.jpg" alt="${safeSchool} logo" /></div>
       <div class="badge">NSS Digital Library</div>
       <h1 class="title">Password Reset</h1>
       <p class="subtitle">${safeSchool} &bull; Secure Account Recovery</p>
@@ -88,7 +92,8 @@ function buildPasswordResetEmail({ schoolName, name, resetLink }) {
     <div class="footer">
       <strong>${safeSchool} Digital Library</strong><br/>
       Nyagatare District, Eastern Province, Rwanda<br/>
-      &copy; ${new Date().getFullYear()} ${safeSchool}. All rights reserved.
+      Questions? Contact <a href="mailto:${supportEmail}">${supportEmail}</a><br/>
+      &copy; ${new Date().getFullYear()} ${safeSchool}. Excellence in Education and Integrity.
     </div>
   </div></body></html>`
 }

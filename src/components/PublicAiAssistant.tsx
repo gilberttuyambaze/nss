@@ -738,9 +738,7 @@ export default function PublicAiAssistant() {
                   />
                   {errorMessage ? <p className="text-xs text-rose-600">{errorMessage}</p> : null}
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs text-slate-500">
-                      Public assistance only. For private student or staff tasks, use the NSS Digital System.
-                    </p>
+                    
                     <Button
                       type="button"
                       onClick={() => void handleSend()}
