@@ -11,6 +11,7 @@ export default defineConfig(({ command, mode }) => {
   process.env.GROQ_BASE_URL = env.GROQ_BASE_URL || process.env.GROQ_BASE_URL;
   process.env.OPENAI_API_KEY = env.OPENAI_API_KEY || process.env.OPENAI_API_KEY;
   process.env.OPENAI_MODEL = env.OPENAI_MODEL || process.env.OPENAI_MODEL;
+  process.env.OPENAI_BASE_URL = env.OPENAI_BASE_URL || process.env.OPENAI_BASE_URL;
   process.env.OPENROUTER_API_KEY = env.OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
   process.env.OPENROUTER_BASE_URL = env.OPENROUTER_BASE_URL || process.env.OPENROUTER_BASE_URL;
   process.env.OPENROUTER_MODEL = env.OPENROUTER_MODEL || process.env.OPENROUTER_MODEL;

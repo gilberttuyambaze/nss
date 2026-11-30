@@ -1,6 +1,7 @@
 import { getAiProviderConfigs, getProviderHeaders, normaliseAiProviderSelection } from './ai-providers.js'
 
 const REQUEST_TIMEOUT_MS = 8000
+const FAILURE_ALERT_TIMEOUT_MS = 2500
 
 function buildFailureEmailHtml({ provider, message, pagePath, visitor, assistantType }) {
   const baseUrl = (process.env.PUBLIC_BASE_URL || 'https://nyagatare-secondary-school.vercel.app').replace(/\/$/, '')
@@ -51,6 +52,9 @@ async function sendProviderFailureAlert({ provider, message, pagePath, visitor, 
     return { ok: false, simulated: true }
   }
 
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), FAILURE_ALERT_TIMEOUT_MS)
+
   try {
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -68,6 +72,7 @@ async function sendProviderFailureAlert({ provider, message, pagePath, visitor, 
         subject: 'NSS public AI model failed and needs attention',
         htmlContent: buildFailureEmailHtml({ provider, message, pagePath, visitor, assistantType }),
       }),
+      signal: controller.signal,
     })
 
     const data = await response.json().catch(() => null)
@@ -78,8 +83,11 @@ async function sendProviderFailureAlert({ provider, message, pagePath, visitor, 
 
     return { ok: true, provider: 'brevo', messageId: data?.messageId || null }
   } catch (error) {
-    console.warn('[Public AI failure alert] Could not send failure alert:', error)
+    const reason = error instanceof Error ? error.message : 'Unknown email error'
+    console.warn(`[Public AI failure alert] Could not send failure alert: ${reason}`)
     return { ok: false, provider: 'brevo', error: error instanceof Error ? error.message : 'Unknown email error' }
+  } finally {
+    clearTimeout(timeout)
   }
 }
 
@@ -284,6 +292,7 @@ async function callPublicAi({ history, message, visitor, publicContext, pagePath
 
   if (providerErrorDetail.length) {
     const activeProvider = activeProviderSettings.active_model || 'groq'
+    console.warn(`[Public AI] All configured providers failed: ${providerErrorDetail.join('; ')}`)
     await sendProviderFailureAlert({
       provider: activeProvider,
       message,
